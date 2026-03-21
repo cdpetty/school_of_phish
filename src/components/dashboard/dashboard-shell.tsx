@@ -94,9 +94,9 @@ export function DashboardShell({
       />
 
       {/* Main content */}
-      <main className="flex-1 overflow-y-auto p-xl">
+      <main className="flex-1 overflow-y-auto p-12">
         {/* Greeting header */}
-        <div className="mb-lg">
+        <div className="mb-8">
           <h1 className="font-serif text-4xl text-text-primary">
             Hello {firstName},
           </h1>
@@ -106,7 +106,7 @@ export function DashboardShell({
         </div>
 
         {/* Exposure card (full width) */}
-        <div className="mb-lg">
+        <div className="mb-8">
           <ExposureCard
             member={selectedMember ?? null}
             exposureReport={memberExposure ?? null}
@@ -114,7 +114,7 @@ export function DashboardShell({
         </div>
 
         {/* Two-column bottom */}
-        <div className="grid grid-cols-2 gap-lg">
+        <div className="grid grid-cols-2 gap-8">
           <CallHistory
             calls={memberCalls}
             selectedCallId={selectedCallId}

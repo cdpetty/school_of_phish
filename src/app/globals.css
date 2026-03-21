@@ -1,5 +1,5 @@
-@import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500;600&display=swap');
+@import "tailwindcss";
 
 :root {
   --bg-canvas: #F8F7FA;
@@ -9,23 +9,16 @@
   --text-secondary: #8E8E93;
   --text-on-dark: #FFFFFF;
   --accent-purple: #8A63D2;
-  --gradient-soft-purple: linear-gradient(135deg, #F3E8FF 0%, #E8E0F5 100%);
-  --gradient-orb: radial-gradient(circle at 35% 35%, #FFFFFF 0%, #F0E6FF 25%, #DABCF7 60%, #B9C6FF 100%);
-  --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.03), 0 4px 10px rgba(0, 0, 0, 0.02);
-  --shadow-orb: 0 10px 40px rgba(200, 180, 255, 0.4);
-  --radius-card: 28px;
-  --radius-pill: 999px;
-  --radius-sm: 16px;
 }
 
 @theme inline {
-  --color-canvas: var(--bg-canvas);
-  --color-card: var(--bg-card);
-  --color-dark-pill: var(--bg-dark-pill);
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-on-dark: var(--text-on-dark);
-  --color-accent-purple: var(--accent-purple);
+  --color-canvas: #F8F7FA;
+  --color-card: #FFFFFF;
+  --color-dark-pill: #1A1A1C;
+  --color-text-primary: #1C1C1E;
+  --color-text-secondary: #8E8E93;
+  --color-text-on-dark: #FFFFFF;
+  --color-accent-purple: #8A63D2;
   --color-success-bg: #E8F5E9;
   --color-success-text: #2E7D32;
   --color-failed-bg: #F3E8FF;
@@ -41,12 +34,6 @@
 
   --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.03), 0 4px 10px rgba(0, 0, 0, 0.02);
   --shadow-orb: 0 10px 40px rgba(200, 180, 255, 0.4);
-
-  --spacing-xs: 8px;
-  --spacing-sm: 16px;
-  --spacing-md: 24px;
-  --spacing-lg: 32px;
-  --spacing-xl: 48px;
 }
 
 body {

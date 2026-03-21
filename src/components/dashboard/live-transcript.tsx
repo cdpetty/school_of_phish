@@ -130,7 +130,7 @@ export function LiveTranscript({ callId }: LiveTranscriptProps) {
 
   if (messages.length === 0) {
     return (
-      <div className="flex items-center justify-center py-lg">
+      <div className="flex items-center justify-center py-8">
         <p className="text-sm text-text-secondary italic">
           Waiting for transcript...
         </p>
@@ -139,10 +139,10 @@ export function LiveTranscript({ callId }: LiveTranscriptProps) {
   }
 
   return (
-    <div aria-live="polite" aria-atomic={false} className="flex flex-col gap-md">
+    <div aria-live="polite" aria-atomic={false} className="flex flex-col gap-6">
       {messages.map((msg) => (
         <div key={msg.id}>
-          <p className="text-xs uppercase tracking-wider text-text-secondary mb-xs">
+          <p className="text-xs uppercase tracking-wider text-text-secondary mb-2">
             {msg.speaker}
           </p>
           <p className="font-serif text-lg text-text-primary leading-relaxed">

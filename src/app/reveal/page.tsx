@@ -89,7 +89,7 @@ export default function RevealPage() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center gap-lg p-md">
+      <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center gap-8 p-6">
         <BreathingOrb intensity="gentle" size={140} />
         <p className="font-serif text-2xl text-text-primary animate-pulse">
           Scanning public records...
@@ -103,14 +103,14 @@ export default function RevealPage() {
 
   if (error) {
     return (
-      <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center gap-md p-md">
+      <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center gap-6 p-6">
         <p className="font-serif text-2xl text-text-primary">
           Something went wrong
         </p>
         <p className="text-text-secondary text-sm">{error}</p>
         <button
           onClick={() => window.location.reload()}
-          className="bg-accent-purple text-text-on-dark rounded-full px-lg py-sm text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
+          className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
         >
           Try again
         </button>
@@ -123,10 +123,10 @@ export default function RevealPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center p-md">
-      <div className="w-full max-w-lg flex flex-col gap-lg">
+    <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-lg flex flex-col gap-8">
         {/* Header */}
-        <div className="text-center flex flex-col gap-xs">
+        <div className="text-center flex flex-col gap-2">
           <h1 className="font-serif text-4xl text-text-primary leading-tight">
             Your digital footprint
           </h1>
@@ -136,14 +136,14 @@ export default function RevealPage() {
         </div>
 
         {/* Exposure card */}
-        <div className="relative w-full bg-card rounded-[28px] shadow-soft p-lg flex flex-col gap-md">
+        <div className="relative w-full bg-card rounded-[28px] shadow-soft p-8 flex flex-col gap-6">
           {/* Badge */}
-          <span className="absolute top-md right-md bg-accent-purple/10 text-accent-purple text-xs font-semibold uppercase tracking-wider rounded-full px-sm py-1">
+          <span className="absolute top-md right-md bg-accent-purple/10 text-accent-purple text-xs font-semibold uppercase tracking-wider rounded-full px-4 py-1">
             High Visibility
           </span>
 
           {/* Data items */}
-          <div className="flex flex-col gap-md pt-sm">
+          <div className="flex flex-col gap-6 pt-4">
             {report.items.map((item, i) => (
               <div key={i} className="flex flex-col gap-1">
                 <span className="text-xs uppercase tracking-wider text-text-secondary font-medium">
@@ -166,7 +166,7 @@ export default function RevealPage() {
         {/* CTA */}
         <button
           onClick={() => router.push("/dashboard")}
-          className="w-full bg-accent-purple text-text-on-dark rounded-full py-sm text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
+          className="w-full bg-accent-purple text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
         >
           Continue to your dashboard
         </button>

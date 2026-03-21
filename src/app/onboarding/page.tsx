@@ -24,7 +24,7 @@ const RELATIONSHIP_OPTIONS: { value: RelationshipType; label: string }[] = [
 
 function ProgressDots({ current, total }: { current: number; total: number }) {
   return (
-    <div className="flex items-center gap-xs">
+    <div className="flex items-center gap-2">
       {Array.from({ length: total }, (_, i) => (
         <div
           key={i}
@@ -91,7 +91,7 @@ export default function OnboardingPage() {
       // Create family
       const { data: family, error: familyError } = await supabase
         .from("families")
-        .insert({ name: `${form.name}'s Family`, created_by: user.id })
+        .insert({ name: `${form.name}'s Family`, owner_id: user.id })
         .select()
         .single();
 
@@ -146,13 +146,13 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center p-md">
-      <div className="w-full max-w-md flex flex-col items-center gap-xl">
+    <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-md flex flex-col items-center gap-12">
         {/* Progress dots */}
         <ProgressDots current={step} total={3} />
 
         {/* Step content */}
-        <div className="w-full flex flex-col gap-lg" onKeyDown={handleKeyDown}>
+        <div className="w-full flex flex-col gap-8" onKeyDown={handleKeyDown}>
           {step === 0 && (
             <>
               <h1 className="font-serif text-4xl text-text-primary leading-tight">
@@ -164,7 +164,7 @@ export default function OnboardingPage() {
                 placeholder="Your full name"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full bg-card rounded-[28px] px-md py-sm text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow"
+                className="w-full bg-card rounded-[28px] px-6 py-4 text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow"
               />
             </>
           )}
@@ -180,7 +180,7 @@ export default function OnboardingPage() {
                 placeholder="(555) 123-4567"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full bg-card rounded-[28px] px-md py-sm text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow"
+                className="w-full bg-card rounded-[28px] px-6 py-4 text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow"
               />
             </>
           )}
@@ -190,7 +190,7 @@ export default function OnboardingPage() {
               <h1 className="font-serif text-4xl text-text-primary leading-tight">
                 Who would you like to protect?
               </h1>
-              <div className="flex flex-col gap-sm">
+              <div className="flex flex-col gap-4">
                 <input
                   type="text"
                   autoFocus
@@ -199,7 +199,7 @@ export default function OnboardingPage() {
                   onChange={(e) =>
                     setForm({ ...form, memberName: e.target.value })
                   }
-                  className="w-full bg-card rounded-[28px] px-md py-sm text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow"
+                  className="w-full bg-card rounded-[28px] px-6 py-4 text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow"
                 />
                 <input
                   type="tel"
@@ -208,7 +208,7 @@ export default function OnboardingPage() {
                   onChange={(e) =>
                     setForm({ ...form, memberPhone: e.target.value })
                   }
-                  className="w-full bg-card rounded-[28px] px-md py-sm text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow"
+                  className="w-full bg-card rounded-[28px] px-6 py-4 text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow"
                 />
                 <select
                   value={form.memberRelationship}
@@ -218,7 +218,7 @@ export default function OnboardingPage() {
                       memberRelationship: e.target.value as RelationshipType,
                     })
                   }
-                  className="w-full bg-card rounded-[28px] px-md py-sm text-lg text-text-primary shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow appearance-none cursor-pointer"
+                  className="w-full bg-card rounded-[28px] px-6 py-4 text-lg text-text-primary shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow appearance-none cursor-pointer"
                 >
                   {RELATIONSHIP_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -252,7 +252,7 @@ export default function OnboardingPage() {
           <button
             onClick={handleNext}
             disabled={!canContinue || submitting}
-            className="bg-accent-purple text-text-on-dark rounded-full px-lg py-sm text-base font-medium shadow-soft disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+            className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
           >
             {submitting
               ? "Setting up..."

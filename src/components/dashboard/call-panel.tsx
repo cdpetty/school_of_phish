@@ -20,20 +20,20 @@ function formatDuration(seconds: number | null): string {
 function OutcomeBadge({ outcome }: { outcome: Call["outcome"] }) {
   if (outcome === "resisted") {
     return (
-      <span className="inline-flex items-center px-sm py-xs rounded-full text-xs font-medium bg-success-bg text-success-text">
+      <span className="inline-flex items-center px-4 py-2 rounded-full text-xs font-medium bg-success-bg text-success-text">
         Successfully avoided
       </span>
     );
   }
   if (outcome === "phished") {
     return (
-      <span className="inline-flex items-center px-sm py-xs rounded-full text-xs font-medium bg-failed-bg text-failed-text">
+      <span className="inline-flex items-center px-4 py-2 rounded-full text-xs font-medium bg-failed-bg text-failed-text">
         Failed the phishing attempt
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center px-sm py-xs rounded-full text-xs font-medium bg-muted-bg text-text-secondary">
+    <span className="inline-flex items-center px-4 py-2 rounded-full text-xs font-medium bg-muted-bg text-text-secondary">
       In progress
     </span>
   );
@@ -42,7 +42,7 @@ function OutcomeBadge({ outcome }: { outcome: Call["outcome"] }) {
 // Ready state - no call selected
 function ReadyState() {
   return (
-    <div className="flex flex-col items-center justify-center h-full gap-lg">
+    <div className="flex flex-col items-center justify-center h-full gap-8">
       <BreathingOrb intensity="gentle" size={120} />
       <p className="font-serif text-lg text-text-secondary text-center max-w-[240px]">
         Start your first practice scammer call
@@ -55,15 +55,15 @@ function ReadyState() {
 function LiveState({ call }: { call: Call }) {
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-center py-md">
+      <div className="flex items-center justify-center py-6">
         <BreathingOrb intensity="intense" size={80} />
       </div>
 
-      <div className="flex-1 overflow-y-auto px-sm">
+      <div className="flex-1 overflow-y-auto px-4">
         <LiveTranscript callId={call.id} />
       </div>
 
-      <div className="mt-md">
+      <div className="mt-6">
         <AudioControls />
       </div>
     </div>
@@ -79,7 +79,7 @@ function ReviewState({ call }: { call: Call }) {
   return (
     <div className="flex flex-col h-full">
       {/* Call summary header */}
-      <div className="flex items-center justify-between mb-md">
+      <div className="flex items-center justify-between mb-6">
         <OutcomeBadge outcome={call.outcome} />
         <span className="text-xs text-text-secondary">
           {formatDuration(call.duration_seconds)}
@@ -87,21 +87,21 @@ function ReviewState({ call }: { call: Call }) {
       </div>
 
       {/* Transcript */}
-      <div className="flex-1 overflow-y-auto mb-md">
+      <div className="flex-1 overflow-y-auto mb-6">
         <LiveTranscript callId={call.id} />
       </div>
 
       {/* Info divulged */}
       {infoDivulged.length > 0 && (
-        <div className="border-t border-text-secondary/10 pt-md">
-          <p className="text-xs uppercase tracking-wider text-text-secondary mb-xs">
+        <div className="border-t border-text-secondary/10 pt-6">
+          <p className="text-xs uppercase tracking-wider text-text-secondary mb-2">
             Information Divulged
           </p>
-          <div className="flex flex-wrap gap-xs">
+          <div className="flex flex-wrap gap-2">
             {infoDivulged.map((item, i) => (
               <span
                 key={i}
-                className="inline-flex items-center px-sm py-xs rounded-full text-xs font-medium bg-failed-bg text-failed-text"
+                className="inline-flex items-center px-4 py-2 rounded-full text-xs font-medium bg-failed-bg text-failed-text"
               >
                 {String(item)}
               </span>
@@ -125,8 +125,8 @@ export function CallPanel({ selectedCall, selectedMember }: CallPanelProps) {
   }
 
   return (
-    <div className="bg-card rounded-[28px] shadow-soft p-lg flex flex-col min-h-[400px]">
-      <h3 className="font-serif text-lg text-text-primary mb-md">
+    <div className="bg-card rounded-[28px] shadow-soft p-8 flex flex-col min-h-[400px]">
+      <h3 className="font-serif text-lg text-text-primary mb-6">
         {selectedCall?.status === "in_progress"
           ? "Live Call"
           : selectedCall

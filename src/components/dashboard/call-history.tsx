@@ -35,20 +35,20 @@ function formatScenario(type: string): string {
 function OutcomeBadge({ outcome }: { outcome: Call["outcome"] }) {
   if (outcome === "resisted") {
     return (
-      <span className="inline-flex items-center px-xs py-0.5 rounded-full text-xs font-medium bg-success-bg text-success-text">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-success-bg text-success-text">
         Successfully avoided
       </span>
     );
   }
   if (outcome === "phished") {
     return (
-      <span className="inline-flex items-center px-xs py-0.5 rounded-full text-xs font-medium bg-failed-bg text-failed-text">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-failed-bg text-failed-text">
         Failed the phishing attempt
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center px-xs py-0.5 rounded-full text-xs font-medium bg-muted-bg text-text-secondary">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-muted-bg text-text-secondary">
       Pending
     </span>
   );
@@ -78,28 +78,28 @@ export function CallHistory({
   }
 
   return (
-    <div className="bg-card rounded-[28px] shadow-soft p-lg flex flex-col">
-      <h3 className="font-serif text-lg text-text-primary mb-md">
+    <div className="bg-card rounded-[28px] shadow-soft p-8 flex flex-col">
+      <h3 className="font-serif text-lg text-text-primary mb-6">
         Call History
       </h3>
 
       {/* Call list */}
       <div className="flex-1 overflow-y-auto -mx-sm">
         {calls.length > 0 ? (
-          <ul className="flex flex-col gap-xs px-sm">
+          <ul className="flex flex-col gap-2 px-4">
             {calls.map((call) => {
               const isSelected = call.id === selectedCallId;
               return (
                 <li key={call.id}>
                   <button
                     onClick={() => onSelectCall(call.id)}
-                    className={`w-full text-left px-md py-sm rounded-[16px] transition-colors duration-150 ${
+                    className={`w-full text-left px-6 py-4 rounded-[16px] transition-colors duration-150 ${
                       isSelected
                         ? "bg-gradient-to-r from-[#F3E8FF] to-[#E8E0F5]"
                         : "hover:bg-canvas"
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-xs">
+                    <div className="flex items-center justify-between mb-2">
                       <span className="text-xs text-text-secondary">
                         {formatDate(call.created_at)}
                       </span>
@@ -107,7 +107,7 @@ export function CallHistory({
                         {formatDuration(call.duration_seconds)}
                       </span>
                     </div>
-                    <p className="text-sm font-medium text-text-primary mb-xs">
+                    <p className="text-sm font-medium text-text-primary mb-2">
                       {formatScenario(call.scenario_type)}
                     </p>
                     <OutcomeBadge outcome={call.outcome} />
@@ -117,18 +117,18 @@ export function CallHistory({
             })}
           </ul>
         ) : (
-          <div className="flex items-center justify-center py-lg">
+          <div className="flex items-center justify-center py-8">
             <p className="text-sm text-text-secondary">No calls yet</p>
           </div>
         )}
       </div>
 
       {/* Call Now button */}
-      <div className="mt-md pt-md border-t border-text-secondary/10">
+      <div className="mt-6 pt-6 border-t border-text-secondary/10">
         <button
           onClick={handleCallNow}
           disabled={triggering}
-          className="w-full bg-text-primary text-text-on-dark rounded-full py-sm px-md text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full bg-text-primary text-text-on-dark rounded-full py-4 px-6 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {triggering ? "Initiating..." : "Call Now"}
         </button>

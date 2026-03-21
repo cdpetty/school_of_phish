@@ -32,22 +32,22 @@ export function Sidebar({
   return (
     <aside className="w-[320px] shrink-0 bg-canvas border-r border-text-secondary/10 flex flex-col h-full">
       {/* Header */}
-      <div className="p-lg pb-md">
+      <div className="p-8 pb-6">
         <h2 className="font-serif text-2xl text-text-primary">
           Family Network
         </h2>
       </div>
 
       {/* Member list */}
-      <nav className="flex-1 overflow-y-auto px-sm">
-        <ul className="flex flex-col gap-xs">
+      <nav className="flex-1 overflow-y-auto px-4">
+        <ul className="flex flex-col gap-2">
           {familyMembers.map((member) => {
             const isActive = member.id === selectedMemberId;
             return (
               <li key={member.id}>
                 <button
                   onClick={() => onSelectMember(member.id)}
-                  className={`w-full flex items-center gap-md px-md py-sm rounded-[16px] text-left transition-all duration-200 ${
+                  className={`w-full flex items-center gap-6 px-6 py-4 rounded-[16px] text-left transition-all duration-200 ${
                     isActive
                       ? "bg-gradient-to-r from-[#F3E8FF] to-[#E8E0F5]"
                       : "hover:bg-card"
@@ -83,9 +83,9 @@ export function Sidebar({
       </nav>
 
       {/* Bottom section */}
-      <div className="p-sm flex flex-col gap-sm border-t border-text-secondary/10">
+      <div className="p-4 flex flex-col gap-4 border-t border-text-secondary/10">
         {/* Monitoring indicator */}
-        <div className="flex items-center gap-xs px-md py-xs">
+        <div className="flex items-center gap-2 px-6 py-2">
           <svg
             width="16"
             height="16"
@@ -108,7 +108,7 @@ export function Sidebar({
         </div>
 
         {/* Add member button */}
-        <button className="w-full flex items-center justify-center gap-xs px-md py-sm rounded-full border border-dashed border-text-secondary/30 text-text-secondary text-sm hover:border-accent-purple hover:text-accent-purple transition-colors">
+        <button className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-full border border-dashed border-text-secondary/30 text-text-secondary text-sm hover:border-accent-purple hover:text-accent-purple transition-colors">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path
               d="M7 1v12M1 7h12"

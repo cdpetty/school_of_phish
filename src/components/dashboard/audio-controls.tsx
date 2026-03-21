@@ -2,7 +2,7 @@
 
 export function AudioControls() {
   return (
-    <div className="bg-dark-pill rounded-full px-md py-sm flex items-center gap-md">
+    <div className="bg-dark-pill rounded-full px-6 py-4 flex items-center gap-6">
       {/* Animated wave bars */}
       <div className="flex items-center gap-0.5 h-5" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (

@@ -27,13 +27,13 @@ export function ExposureCard({ member, exposureReport }: ExposureCardProps) {
   const rawData = (exposureReport?.raw_data ?? {}) as Record<string, unknown>;
 
   return (
-    <div className="bg-card rounded-[28px] shadow-soft p-lg">
+    <div className="bg-card rounded-[28px] shadow-soft p-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-md">
+      <div className="flex items-center justify-between mb-6">
         <h2 className="font-serif text-xl text-text-primary">
           Publicly Available Data
         </h2>
-        <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-accent-purple/10 text-accent-purple text-xs font-medium">
+        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent-purple/10 text-accent-purple text-xs font-medium">
           <span className="w-1.5 h-1.5 rounded-full bg-accent-purple" />
           High Visibility
         </span>
@@ -41,7 +41,7 @@ export function ExposureCard({ member, exposureReport }: ExposureCardProps) {
 
       {/* Data grid */}
       {Object.keys(rawData).length > 0 ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-md">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {DISPLAY_FIELDS.map((field) => {
             const value = rawData[field.key];
             if (value === undefined && !field.warning) return null;
@@ -55,7 +55,7 @@ export function ExposureCard({ member, exposureReport }: ExposureCardProps) {
 
             return (
               <div key={field.key}>
-                <p className="text-xs uppercase tracking-wider text-text-secondary mb-xs">
+                <p className="text-xs uppercase tracking-wider text-text-secondary mb-2">
                   {field.label}
                 </p>
                 <p
@@ -68,7 +68,7 @@ export function ExposureCard({ member, exposureReport }: ExposureCardProps) {
                   {displayValue}
                 </p>
                 {field.warning && !!value && (
-                  <p className="text-xs text-accent-purple/70 mt-xs">
+                  <p className="text-xs text-accent-purple/70 mt-2">
                     Scammers can use this to build trust
                   </p>
                 )}
@@ -77,11 +77,11 @@ export function ExposureCard({ member, exposureReport }: ExposureCardProps) {
           })}
         </div>
       ) : (
-        <div className="text-center py-lg">
+        <div className="text-center py-8">
           <p className="text-text-secondary text-sm">
             No exposure data available for {member.full_name} yet.
           </p>
-          <p className="text-text-secondary/70 text-xs mt-xs">
+          <p className="text-text-secondary/70 text-xs mt-2">
             Data will appear once a scan has been completed.
           </p>
         </div>

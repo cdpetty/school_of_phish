@@ -15,23 +15,23 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-sm">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-8">
       {/* Background orb */}
       <div className="absolute opacity-30">
-        <BreathingOrb intensity="gentle" size={300} />
+        <BreathingOrb intensity="gentle" size={400} />
       </div>
 
       {/* Content */}
-      <div className="relative z-10 flex max-w-lg flex-col items-center text-center">
+      <div className="relative z-10 flex max-w-2xl flex-col items-center text-center">
         <h1
-          className="mb-xs font-serif text-5xl leading-[1.1] tracking-[-0.02em] md:text-6xl"
+          className="mb-6 text-5xl leading-[1.1] tracking-[-0.02em] md:text-7xl"
           style={{ fontFamily: "var(--font-serif)" }}
         >
           See what scammers already know{" "}
           <span className="italic text-text-secondary">about you.</span>
         </h1>
 
-        <p className="mb-xl text-lg text-text-secondary">
+        <p className="mb-12 text-xl text-text-secondary">
           Train yourself and your family to recognize phishing attacks before
           they happen.
         </p>
