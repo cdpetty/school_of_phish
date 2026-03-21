@@ -1,0 +1,6 @@
+[2026-03-21T21:36:23.966Z] GET http://localhost:8787/rough_dashboard_design.html → 404 (33ms, 469B)
+[2026-03-21T21:36:35.301Z] GET http://localhost:8788/rough_dashboard_design.html → 200 (5ms, 16906B)
+[2026-03-21T21:36:35.312Z] GET https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500;600&display=swap → 200 (137ms, 11415B)
+[2026-03-21T21:36:35.486Z] GET https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK4397yjIJFJpc.woff2 → pending (?ms, ?B)
+[2026-03-21T21:36:35.486Z] GET https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2 → 200 (136ms, 48432B)
+[2026-03-21T21:36:35.486Z] GET https://fonts.gstatic.com/s/newsreader/v26/cY9XfjOCX1hbuyalUrK439vogqCz_goCYw7oRd6JFYYzbARA_n8.woff2 → pending (?ms, ?B)

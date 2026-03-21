@@ -1,0 +1,514 @@
+<html lang="en" vid="0"><head vid="1">
+    <meta charset="UTF-8" vid="2">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" vid="3">
+    <title vid="4">Privacy Guardian &amp; Call Monitor</title>
+    <style vid="5">
+        @import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500;600&display=swap');
+
+        :root {
+            
+            --bg-canvas: #F8F7FA;
+            --bg-card: #FFFFFF;
+            --bg-dark-pill: #1A1A1C;
+            
+            
+            --gradient-soft-purple: linear-gradient(135deg, #F3E8FF 0%, #E8E0F5 100%);
+            --gradient-orb: radial-gradient(circle at 35% 35%, #FFFFFF 0%, #F0E6FF 25%, #DABCF7 60%, #B9C6FF 100%);
+            
+            
+            --text-primary: #1C1C1E;
+            --text-secondary: #8E8E93;
+            --text-on-dark: #FFFFFF;
+
+            
+            
+            --font-serif: 'Newsreader', ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+            
+            --radius-card: 28px;
+            --radius-pill: 999px;
+            --radius-sm: 16px;
+
+            
+            
+            --space-xs: 8px;
+            --space-sm: 16px;
+            --space-md: 24px;
+            --space-lg: 32px;
+            --space-xl: 48px;
+
+            --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.03), 0 4px 10px rgba(0, 0, 0, 0.02);
+            --shadow-orb: 0 10px 40px rgba(200, 180, 255, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            font-size: 18px; 
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        
+        
+        .layout-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        
+        .sidebar {
+            width: 320px;
+            background-color: var(--bg-canvas);
+            padding: var(--space-xl) var(--space-lg);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-lg);
+            border-right: 1px solid rgba(0,0,0,0.03);
+            z-index: 10;
+        }
+
+        .sidebar-header h2 {
+            font-family: var(--font-serif);
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .nav-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-xs);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(255,255,255,0.5);
+        }
+
+        .nav-item.active {
+            background: var(--gradient-soft-purple);
+            box-shadow: 0 4px 15px rgba(218, 188, 247, 0.2);
+            font-weight: 600;
+        }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-pill);
+            background-color: var(--bg-card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .nav-item.active .avatar {
+            background-color: var(--bg-card);
+        }
+
+        .nav-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .nav-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        
+        .main-content {
+            flex: 1;
+            padding: var(--space-xl);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-xl);
+        }
+
+        .page-header {
+            max-width: 800px;
+        }
+
+        
+        .greeting {
+            font-family: var(--font-serif);
+            font-size: 3.5rem;
+            line-height: 1.1;
+            font-weight: 400;
+            letter-spacing: -0.02em;
+            margin-bottom: var(--space-xs);
+        }
+
+        .greeting span {
+            font-style: italic;
+            color: var(--text-secondary);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: var(--space-lg);
+            align-items: start;
+        }
+
+        
+        .card {
+            background-color: var(--bg-card);
+            border-radius: var(--radius-card);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-md);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-title {
+            font-family: var(--font-sans);
+            font-weight: 600;
+            font-size: 1.25rem;
+            color: var(--text-primary);
+        }
+
+        .badge {
+            background: var(--gradient-soft-purple);
+            padding: 6px 12px;
+            border-radius: var(--radius-pill);
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        
+        .data-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-sm);
+        }
+
+        .data-item {
+            padding-bottom: var(--space-sm);
+            border-bottom: 1px solid rgba(0,0,0,0.04);
+        }
+        
+        .data-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .data-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 500;
+        }
+
+        .data-value {
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        .data-value.warning {
+            color: #8A63D2; 
+            font-weight: 500;
+        }
+
+        
+        .call-panel {
+            background: var(--bg-canvas); 
+            border: 1px solid rgba(255,255,255,0.6);
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            padding: var(--space-xl) var(--space-lg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-xl);
+            min-height: 500px;
+        }
+
+        
+        .call-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at top right, rgba(234, 212, 255, 0.3) 0%, transparent 60%),
+                        radial-gradient(circle at bottom left, rgba(185, 198, 255, 0.2) 0%, transparent 60%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .orb-container {
+            position: relative;
+            z-index: 1;
+            width: 180px;
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .orb {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: var(--gradient-orb);
+            filter: blur(4px);
+            box-shadow: var(--shadow-orb);
+            animation: breathe 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes breathe {
+            0% { transform: scale(0.95); opacity: 0.8; filter: blur(4px); }
+            100% { transform: scale(1.05); opacity: 1; filter: blur(8px); }
+        }
+
+        
+        .transcription-text {
+            position: relative;
+            z-index: 1;
+            font-family: var(--font-serif);
+            font-size: 2.25rem;
+            line-height: 1.2;
+            color: var(--text-primary);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .transcription-text span.active-word {
+            color: #8A63D2;
+        }
+
+        
+        .audio-controls {
+            position: relative;
+            z-index: 1;
+            background-color: var(--bg-dark-pill);
+            color: var(--text-on-dark);
+            border-radius: var(--radius-pill);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 0.95rem;
+            font-family: var(--font-sans);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .wave-indicator {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+            height: 16px;
+        }
+
+        .wave-bar {
+            width: 3px;
+            background-color: var(--text-on-dark);
+            border-radius: 3px;
+            animation: wave 1s ease-in-out infinite alternate;
+        }
+
+        .wave-bar:nth-child(1) { height: 40%; animation-delay: 0.0s; }
+        .wave-bar:nth-child(2) { height: 80%; animation-delay: 0.2s; }
+        .wave-bar:nth-child(3) { height: 100%; animation-delay: 0.4s; }
+        .wave-bar:nth-child(4) { height: 60%; animation-delay: 0.6s; }
+        .wave-bar:nth-child(5) { height: 30%; animation-delay: 0.8s; }
+
+        @keyframes wave {
+            0% { transform: scaleY(0.5); opacity: 0.5; }
+            100% { transform: scaleY(1); opacity: 1; }
+        }
+        
+        .trust-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            background: var(--bg-card);
+            padding: 8px 16px;
+            border-radius: var(--radius-pill);
+            box-shadow: var(--shadow-soft);
+        }
+
+        
+        .icon {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+    </style>
+</head>
+<body vid="6">
+
+    <div class="layout-container" vid="7">
+        
+        
+        <aside class="sidebar" vid="8">
+            <div class="sidebar-header" vid="9">
+                <h2 vid="10">Family Network</h2>
+            </div>
+            
+            <nav class="nav-list" vid="11">
+                <a href="#" class="nav-item active" vid="12">
+                    <div class="avatar" vid="13">EB</div>
+                    <div class="nav-info" vid="14">
+                        <span class="nav-label" vid="15">Your Profile</span>
+                        <span vid="16">Eleanor Vance</span>
+                    </div>
+                </a>
+                
+                <a href="#" class="nav-item" vid="17">
+                    <div class="avatar" style="background: #E8E0F5;" vid="18">MV</div>
+                    <div class="nav-info" vid="19">
+                        <span class="nav-label" vid="20">Son</span>
+                        <span vid="21">Michael Vance</span>
+                    </div>
+                </a>
+                
+                <a href="#" class="nav-item" vid="22">
+                    <div class="avatar" style="background: #E0E8FF;" vid="23">SV</div>
+                    <div class="nav-info" vid="24">
+                        <span class="nav-label" vid="25">Daughter</span>
+                        <span vid="26">Sarah Vance</span>
+                    </div>
+                </a>
+            </nav>
+
+            <div style="margin-top: auto;" vid="27">
+                <div class="trust-indicator" vid="28">
+                    <svg class="icon" viewBox="0 0 24 24" vid="29"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" vid="30"></path></svg>
+                    Monitoring Active
+                </div>
+            </div>
+        </aside>
+
+        
+        <main class="main-content" vid="31">
+            
+            <header class="page-header" vid="32">
+                <h1 class="greeting" vid="33">Hello Eleanor, <br vid="34"><span vid="35">here is what we found today.</span></h1>
+                <p class="subtitle" vid="36">We scan public records and data brokers to show you what information a scammer might use to impersonate someone you trust.</p>
+            </header>
+
+            <div class="dashboard-grid" vid="37">
+                
+                
+                <div style="display: flex; flex-direction: column; gap: var(--space-lg);" vid="38">
+                    <div class="card" vid="39">
+                        <div class="card-header" vid="40">
+                            <h3 class="card-title" vid="41">Publicly Available Data</h3>
+                            <span class="badge" vid="42">High Visibility</span>
+                        </div>
+                        
+                        <div class="data-list" vid="43">
+                            <div class="data-item" vid="44">
+                                <div class="data-label" vid="45">Primary Address</div>
+                                <div class="data-value" vid="46">442 Grove St, Seattle, WA</div>
+                            </div>
+                            <div class="data-item" vid="47">
+                                <div class="data-label" vid="48">Home Phone Number</div>
+                                <div class="data-value" vid="49">(206) 555-0192</div>
+                            </div>
+                            <div class="data-item" vid="50">
+                                <div class="data-label" vid="51">Associated Names</div>
+                                <div class="data-value" vid="52">Eleanor B. Vance, Ellie Vance</div>
+                            </div>
+                            <div class="data-item" vid="53">
+                                <div class="data-label" vid="54">Known Relatives</div>
+                                <div class="data-value warning" vid="55">Michael Vance, Sarah Vance</div>
+                                <div class="data-label" style="margin-top: 4px; text-transform: none; font-size: 0.85rem;" vid="56">*Scammers often use relatives' names to build trust.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                
+                <div class="card call-panel" vid="57">
+                    
+                    <div class="card-header" style="position: absolute; top: var(--space-lg); left: var(--space-lg); right: var(--space-lg); z-index: 2;" vid="58">
+                        <h3 class="card-title" style="font-size: 1rem; color: var(--text-secondary);" vid="59">Live Phishing Demonstration</h3>
+                    </div>
+
+                    <div class="orb-container" vid="60">
+                        <div class="orb" vid="61"></div>
+                    </div>
+
+                    <div class="transcription-text" vid="62">
+                        "Hi Mom, it's <span class="active-word" vid="63">Michael</span>. I dropped my phone and I'm using a friend's..."
+                    </div>
+
+                    <div class="audio-controls" vid="64">
+                        <div class="wave-indicator" vid="65">
+                            <div class="wave-bar" vid="66"></div>
+                            <div class="wave-bar" vid="67"></div>
+                            <div class="wave-bar" vid="68"></div>
+                            <div class="wave-bar" vid="69"></div>
+                            <div class="wave-bar" vid="70"></div>
+                        </div>
+                        <span vid="71">AI Voice Synthesizer Active</span>
+                        <svg class="icon" style="margin-left: auto; cursor: pointer;" viewBox="0 0 24 24" vid="72"><rect x="6" y="4" width="4" height="16" vid="73"></rect><rect x="14" y="4" width="4" height="16" vid="74"></rect></svg>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+
+
+</body></html>
