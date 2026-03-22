@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { BreathingOrb } from "@/components/breathing-orb";
 
 type Relationship = "self" | "parent" | "spouse" | "child" | "sibling" | "other";
 
@@ -11,10 +10,19 @@ interface Person {
   name: string;
   phone: string;
   relationship: Relationship;
-  exposureSummary?: string | null;
-  exposureData?: Record<string, unknown> | null;
-  lookupStatus: "idle" | "loading" | "done" | "error";
 }
+
+interface PersonAnimState {
+  messageIndex: number; // 0-3 = cycling messages, 4 = "complete"
+  textVisible: boolean; // fade in/out toggle
+}
+
+const RESEARCH_MESSAGES = [
+  "Researching this person...",
+  "Identifying relatives...",
+  "Identifying phone numbers...",
+  "Identifying addresses...",
+];
 
 type Phase =
   | "self_input"
@@ -44,18 +52,12 @@ function stripPhone(value: string): string {
   return value.replace(/\D/g, "");
 }
 
-function buildExposureSummary(data: Record<string, unknown>): string {
-  const parts: string[] = [];
-  const addresses = data.addresses as unknown[] | undefined;
-  const phones = data.phones as unknown[] | undefined;
-  const relatives = data.relatives as unknown[] | undefined;
-  const emails = data.emails as unknown[] | undefined;
-  if (addresses?.length) parts.push(`${addresses.length} address${addresses.length > 1 ? "es" : ""}`);
-  if (phones?.length) parts.push(`${phones.length} phone${phones.length > 1 ? "s" : ""}`);
-  if (emails?.length) parts.push(`${emails.length} email${emails.length > 1 ? "s" : ""}`);
-  if (relatives?.length) parts.push(`${relatives.length} relative${relatives.length > 1 ? "s" : ""}`);
-  return parts.length > 0 ? parts.join(", ") + " found" : "No public data found";
-}
+// Animation timing
+const MSG_FADE_IN = 300;
+const MSG_HOLD = 800;
+const MSG_FADE_OUT = 300;
+const MSG_CYCLE = MSG_FADE_IN + MSG_HOLD + MSG_FADE_OUT; // 1400ms per message
+const PERSON_STAGGER = 2000; // delay between each person starting
 
 const INPUT_CLASS =
   "w-full bg-card rounded-[28px] px-6 py-4 text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-colors duration-[1500ms]";
@@ -106,45 +108,6 @@ function PersonCard({ person }: { person: Person }) {
   );
 }
 
-// ─── Exposure Detail ──────────────────────────────────────
-function ExposureDetail({ data }: { data: Record<string, unknown> }) {
-  function fmtArr(arr: unknown[], key: string, limit = 6): string {
-    if (!Array.isArray(arr) || arr.length === 0) return "";
-    const items = arr
-      .map((item) => {
-        if (typeof item === "string") return item;
-        if (typeof item === "object" && item !== null) {
-          const obj = item as Record<string, unknown>;
-          return (obj[key] || obj.name || obj.fullAddress || obj.phone || obj.email || obj.company || "") as string;
-        }
-        return "";
-      })
-      .filter(Boolean);
-    if (items.length > limit) return items.slice(0, limit).join(", ") + ` (+${items.length - limit} more)`;
-    return items.join(", ");
-  }
-
-  const fields = [
-    { label: "Full Name", value: data.name as string },
-    data.age ? { label: "Age", value: String(data.age) } : null,
-    { label: "Addresses", value: fmtArr(data.addresses as unknown[] || [], "fullAddress") },
-    { label: "Phones", value: fmtArr(data.phones as unknown[] || [], "phone") },
-    { label: "Emails", value: fmtArr(data.emails as unknown[] || [], "email") },
-    { label: "Relatives", value: fmtArr(data.relatives as unknown[] || [], "name", 6), warning: true },
-  ].filter((f): f is { label: string; value: string; warning?: boolean } => f !== null && !!f.value);
-
-  return (
-    <div className="flex flex-col gap-3">
-      {fields.map((f) => (
-        <div key={f.label}>
-          <p className="text-[10px] uppercase tracking-widest text-text-secondary font-medium mb-0.5">{f.label}</p>
-          <p className={`text-sm ${f.warning ? "text-accent-purple" : "text-text-primary"}`}>{f.value}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // ═══════════════════════════════════════════════════════════
 // MAIN COMPONENT
 // ═══════════════════════════════════════════════════════════
@@ -152,8 +115,9 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [phase, setPhaseRaw] = useState<Phase>("self_input");
   const [people, setPeople] = useState<Person[]>([]);
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [animStates, setAnimStates] = useState<PersonAnimState[]>([]);
+  const [showCTA, setShowCTA] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
   const [visible, setVisible] = useState(true);
 
@@ -191,8 +155,6 @@ export default function OnboardingPage() {
   const memberPhoneRef = useRef<HTMLInputElement>(null);
 
   const isLookupPhase = phase === "lookup" || phase === "results";
-  const hasCards = people.length > 0;
-  const allLookupsDone = people.every((p) => p.lookupStatus === "done" || p.lookupStatus === "error");
 
   // Auto-focus on phase change
   useEffect(() => {
@@ -224,7 +186,6 @@ export default function OnboardingPage() {
         name: selfName.trim(),
         phone: formatPhoneNumber(selfPhone),
         relationship: "self",
-        lookupStatus: "idle",
       },
     ]);
     setPhase("ask_protect");
@@ -255,7 +216,6 @@ export default function OnboardingPage() {
         name: memberName.trim(),
         phone: formatPhoneNumber(memberPhone),
         relationship: memberRel,
-        lookupStatus: "idle",
       },
     ]);
     // Reset member fields
@@ -268,14 +228,61 @@ export default function OnboardingPage() {
     setPhase("ask_another");
   }
 
-  // ─── Start Enformion lookups ─────────────────────────────
-  async function startLookups() {
-    setPhase("lookup");
+  // ─── Run cascading animation for one person ─────────────
+  function runPersonAnimation(personIndex: number): Promise<void> {
+    return new Promise((resolve) => {
+      let msgIdx = 0;
 
+      function showNextMessage() {
+        if (msgIdx >= RESEARCH_MESSAGES.length) {
+          // All messages done → show "complete"
+          setAnimStates((prev) => {
+            const u = [...prev];
+            u[personIndex] = { messageIndex: 4, textVisible: true };
+            return u;
+          });
+          resolve();
+          return;
+        }
+
+        // Fade in
+        setAnimStates((prev) => {
+          const u = [...prev];
+          u[personIndex] = { messageIndex: msgIdx, textVisible: true };
+          return u;
+        });
+
+        // Hold, then fade out
+        setTimeout(() => {
+          setAnimStates((prev) => {
+            const u = [...prev];
+            u[personIndex] = { messageIndex: msgIdx, textVisible: false };
+            return u;
+          });
+
+          // After fade out, move to next message
+          setTimeout(() => {
+            msgIdx++;
+            showNextMessage();
+          }, MSG_FADE_OUT);
+        }, MSG_FADE_IN + MSG_HOLD);
+      }
+
+      showNextMessage();
+    });
+  }
+
+  // ─── Start lookups + animation ─────────────────────────
+  async function startLookups() {
+    setPhaseRaw("lookup");
+    setVisible(true);
+
+    // Initialize animation states
+    setAnimStates(people.map(() => ({ messageIndex: -1, textVisible: false })));
+
+    // Save to Supabase in parallel
     const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
       router.push("/login");
@@ -309,7 +316,8 @@ export default function OnboardingPage() {
       return;
     }
 
-    const lookupPromises = people.map(async (person, index) => {
+    // Insert members + fire Enformion lookups (fire-and-forget, runs in background)
+    for (const person of people) {
       const { data: member } = await supabase
         .from("family_members")
         .insert({
@@ -323,52 +331,31 @@ export default function OnboardingPage() {
         .select()
         .single();
 
-      if (!member) return;
-
-      setPeople((prev) => {
-        const u = [...prev];
-        u[index] = { ...u[index], lookupStatus: "loading" };
-        return u;
-      });
-
-      try {
-        const res = await fetch("/api/enformion", {
+      if (member) {
+        // Fire Enformion in background — don't await
+        fetch("/api/enformion", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ family_member_id: member.id }),
-        });
-
-        if (res.ok) {
-          const report = await res.json();
-          const rawData = report.raw_data as Record<string, unknown>;
-          setPeople((prev) => {
-            const u = [...prev];
-            u[index] = {
-              ...u[index],
-              exposureData: rawData,
-              exposureSummary: buildExposureSummary(rawData),
-              lookupStatus: "done",
-            };
-            return u;
-          });
-        } else {
-          setPeople((prev) => {
-            const u = [...prev];
-            u[index] = { ...u[index], lookupStatus: "error" };
-            return u;
-          });
-        }
-      } catch {
-        setPeople((prev) => {
-          const u = [...prev];
-          u[index] = { ...u[index], lookupStatus: "error" };
-          return u;
-        });
+        }).catch(() => {});
       }
-    });
+    }
 
-    await Promise.all(lookupPromises);
-    setPhase("results");
+    // Run cascading animation (staggered per person)
+    const animPromises = people.map((_, i) =>
+      new Promise<void>((resolve) => {
+        setTimeout(() => {
+          runPersonAnimation(i).then(resolve);
+        }, i * PERSON_STAGGER);
+      })
+    );
+
+    await Promise.all(animPromises);
+
+    // All complete — show CTA after a brief pause
+    setTimeout(() => {
+      setShowCTA(true);
+    }, 800);
   }
 
   // ─── Key handlers ────────────────────────────────────────
@@ -438,52 +425,86 @@ export default function OnboardingPage() {
         {/* ─── Main layout: fixed grid, top-aligned ── */}
         <div className="grid gap-10 items-start" style={{ gridTemplateColumns: "280px 1fr" }}>
 
-          {/* LEFT: Person cards (column always reserved, top-aligned with right) */}
-          <div className="flex flex-col gap-4">
+          {/* LEFT: Person cards + animation status */}
+          <div className={`flex flex-col gap-4 ${isLookupPhase ? "col-span-2" : ""}`}>
             {/* Placeholder card when no people added yet */}
-            {people.length === 0 && (
+            {people.length === 0 && !isLookupPhase && (
               <div
                 className="bg-card rounded-[28px] shadow-soft flex flex-col justify-center opacity-30"
                 style={{ height: 136, padding: "20px 24px" }}
               >
-                <p className="text-[10px] uppercase tracking-widest text-accent-purple font-semibold mb-1">
-                  You
-                </p>
+                <p className="text-[10px] uppercase tracking-widest text-accent-purple font-semibold mb-1">You</p>
                 <p className="text-lg font-medium text-text-primary">First Last</p>
                 <p className="text-lg text-text-secondary">XXX-XXX-XXXX</p>
               </div>
             )}
-            {people.map((person, i) => (
-              <div
-                key={i}
-                className="onboard-fade-in"
-                style={{ animationDelay: `${i * 200}ms`, animationFillMode: "backwards" }}
-                onClick={() => setExpandedIndex(expandedIndex === i ? null : i)}
-              >
-                <PersonCard person={person} />
-                {/* Lookup badge */}
-                {person.lookupStatus === "loading" && (
-                  <div className="flex items-center gap-2 mt-2 px-2 text-text-secondary">
-                    <div className="w-3 h-3 rounded-full border-2 border-accent-purple/30 border-t-accent-purple animate-spin" />
-                    <span className="text-xs">Scanning...</span>
+
+            {people.map((person, i) => {
+              const anim = animStates[i];
+              return (
+                <div key={i} className="flex items-center gap-6">
+                  {/* Card */}
+                  <div className="shrink-0 w-[280px]">
+                    <div className={!isLookupPhase ? "onboard-fade-in" : ""} style={!isLookupPhase ? { animationDelay: `${i * 200}ms`, animationFillMode: "backwards" } : undefined}>
+                      <PersonCard person={person} />
+                    </div>
                   </div>
-                )}
-                {person.lookupStatus === "done" && (
-                  <p className="text-xs text-accent-purple mt-2 px-2 cursor-pointer hover:underline">
-                    {person.exposureSummary}
+
+                  {/* Animation text (only during lookup) */}
+                  {isLookupPhase && anim && (
+                    <div className="flex-1 min-w-[250px]">
+                      {anim.messageIndex < 4 && anim.messageIndex >= 0 ? (
+                        <p
+                          className="text-base text-text-secondary italic research-msg"
+                          style={{
+                            fontFamily: "var(--font-serif)",
+                            opacity: anim.textVisible ? 1 : 0,
+                            transition: `opacity ${anim.textVisible ? MSG_FADE_IN : MSG_FADE_OUT}ms ease`,
+                          }}
+                        >
+                          {RESEARCH_MESSAGES[anim.messageIndex]}
+                        </p>
+                      ) : anim.messageIndex === 4 ? (
+                        <div className="bg-card rounded-[20px] shadow-soft px-5 py-4 onboard-fade-in">
+                          <div className="flex items-center gap-2">
+                            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" className="text-accent-purple shrink-0">
+                              <path d="M4.5 9l3 3 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                              <circle cx="9" cy="9" r="8" stroke="currentColor" strokeWidth="1.5" />
+                            </svg>
+                            <span className="text-sm font-medium text-text-primary">
+                              Information search complete
+                            </span>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {/* CTA after all complete */}
+            {showCTA && (
+              <div className="mt-6 onboard-fade-in">
+                <button
+                  onClick={() => router.push("/dashboard")}
+                  className="w-full bg-card rounded-[28px] shadow-soft p-6 text-left hover:shadow-md transition-shadow group"
+                >
+                  <p
+                    className="text-lg text-text-primary group-hover:text-accent-purple transition-colors"
+                    style={{ fontFamily: "var(--font-serif)" }}
+                  >
+                    Click to learn more about how scammers are using your information and how to avoid it
                   </p>
-                )}
-                {person.lookupStatus === "error" && (
-                  <p className="text-xs text-red-500 mt-2 px-2">Lookup failed</p>
-                )}
-                {/* Expanded detail */}
-                {expandedIndex === i && person.exposureData && (
-                  <div className="mt-2 bg-card rounded-[20px] shadow-soft p-5">
-                    <ExposureDetail data={person.exposureData} />
-                  </div>
-                )}
+                  <p className="text-sm text-accent-purple mt-2 flex items-center gap-1">
+                    Continue to dashboard
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </p>
+                </button>
               </div>
-            ))}
+            )}
           </div>
 
           {/* RIGHT: Input form / questions (never moves, top-aligned with cards) */}
@@ -745,38 +766,7 @@ export default function OnboardingPage() {
               </div>
             )}
 
-            {/* ── Lookup phase ─────────────────────────────── */}
-            {isLookupPhase && (
-              <div className="flex flex-col items-center gap-6 py-8">
-                {!allLookupsDone ? (
-                  <>
-                    <BreathingOrb intensity="gentle" size={80} />
-                    <p
-                      className="text-lg text-text-primary text-center"
-                      style={{ fontFamily: "var(--font-serif)" }}
-                    >
-                      Now looking up publicly available information scammers may
-                      use...
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p
-                      className="text-lg text-text-primary text-center"
-                      style={{ fontFamily: "var(--font-serif)" }}
-                    >
-                      Scan complete. Click any person to see details.
-                    </p>
-                    <button
-                      onClick={() => router.push("/dashboard")}
-                      className="w-full bg-text-primary text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
-                    >
-                      Continue to Dashboard →
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
+            {/* Lookup phase: right column is empty — animation is in the left column */}
           </div>
         </div>
 
