@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { BreathingOrb } from "@/components/breathing-orb";
@@ -58,12 +58,34 @@ function buildExposureSummary(data: Record<string, unknown>): string {
 }
 
 const INPUT_CLASS =
-  "w-full bg-card rounded-[28px] px-6 py-4 text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-all duration-300";
+  "w-full bg-card rounded-[28px] px-6 py-4 text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-colors duration-[1500ms]";
 
 const FROZEN_CLASS =
-  "w-full bg-accent-purple rounded-[28px] px-6 py-4 text-lg text-white font-medium transition-all duration-500";
+  "w-full rounded-[28px] px-6 py-4 text-lg text-white font-medium transition-colors duration-[1500ms]";
+
+// Light purple for frozen fields
+const FROZEN_STYLE = { backgroundColor: "#C4A8E8" };
 
 // ─── Person Card (left column) ────────────────────────────
+function titleCase(name: string): string {
+  return name
+    .split(" ")
+    .map((word) => {
+      if (word.length === 0) return word;
+      // Handle common lowercase prefixes like "de", "van", "von", "mc", "mac"
+      const lower = word.toLowerCase();
+      if (["de", "van", "von", "del", "la", "le", "da", "di"].includes(lower)) {
+        return lower;
+      }
+      // Handle Mc/Mac prefixes
+      if (lower.startsWith("mc") && word.length > 2) {
+        return "Mc" + word.charAt(2).toUpperCase() + word.slice(3).toLowerCase();
+      }
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
 function PersonCard({ person }: { person: Person }) {
   const label =
     person.relationship === "self"
@@ -71,12 +93,15 @@ function PersonCard({ person }: { person: Person }) {
       : person.relationship.charAt(0).toUpperCase() + person.relationship.slice(1);
 
   return (
-    <div className="bg-card rounded-[28px] shadow-soft p-5 transition-all duration-500 animate-in fade-in slide-in-from-right-4">
+    <div
+      className="bg-card rounded-[28px] shadow-soft flex flex-col justify-center"
+      style={{ height: 136, padding: "20px 24px" }}
+    >
       <p className="text-[10px] uppercase tracking-widest text-accent-purple font-semibold mb-1">
         {label}
       </p>
-      <p className="text-base font-medium text-text-primary">{person.name}</p>
-      <p className="text-sm text-text-secondary">{person.phone}</p>
+      <p className="text-lg font-medium text-text-primary">{titleCase(person.name)}</p>
+      <p className="text-lg text-text-secondary">{person.phone}</p>
     </div>
   );
 }
@@ -125,10 +150,25 @@ function ExposureDetail({ data }: { data: Record<string, unknown> }) {
 // ═══════════════════════════════════════════════════════════
 export default function OnboardingPage() {
   const router = useRouter();
-  const [phase, setPhase] = useState<Phase>("self_input");
+  const [phase, setPhaseRaw] = useState<Phase>("self_input");
   const [people, setPeople] = useState<Person[]>([]);
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [transitioning, setTransitioning] = useState(false);
+  const [visible, setVisible] = useState(true);
+
+  // Animated phase transition: fade out → switch phase → fade in
+  const setPhase = useCallback((newPhase: Phase) => {
+    setVisible(false); // start fade out
+    setTimeout(() => {
+      setPhaseRaw(newPhase); // switch content while invisible
+      setTimeout(() => {
+        setVisible(true); // fade in
+        setTransitioning(false);
+      }, 50);
+    }, 600); // fade out duration
+    setTransitioning(true);
+  }, []);
 
   // Self input fields
   const [selfName, setSelfName] = useState("");
@@ -362,63 +402,105 @@ export default function OnboardingPage() {
   // ═══════════════════════════════════════════════════════════
   return (
     <div className="min-h-dvh bg-canvas flex flex-col items-center pt-20 px-6">
-      <div className="w-full max-w-4xl">
-        {/* ─── Title (fixed at top center) ──────────────────── */}
+      <style jsx>{`
+        @keyframes onboardFadeIn {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .onboard-fade-in {
+          animation: onboardFadeIn 1s ease-out forwards;
+        }
+        .phase-content {
+          transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        .phase-content.phase-hidden {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        .phase-content.phase-visible {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      `}</style>
+      <div className="w-full max-w-5xl">
+        {/* ─── Title (above the grid, aligned with inputs) ── */}
         <h1
-          className="text-3xl text-text-primary leading-tight text-center mb-12"
-          style={{ fontFamily: "var(--font-serif)" }}
+          className={`text-3xl text-text-primary leading-tight mb-8 whitespace-nowrap phase-content ${visible ? "phase-visible" : "phase-hidden"}`}
+          style={{ fontFamily: "var(--font-serif)", marginLeft: 320 }}
         >
-          {phase === "self_input" && "Let\u2019s get to know you"}
-          {phase === "ask_protect" && "Let\u2019s get to know you"}
-          {phase === "member_input" && "Add a family member"}
-          {phase === "ask_another" && "Add a family member"}
+          {phase === "self_input" && "Tell us about yourself"}
+          {phase === "ask_protect" && "Do you want to protect a family member?"}
+          {phase === "member_input" && "Tell us about your friend or family member"}
+          {phase === "ask_another" && "Add another friend or family member?"}
           {isLookupPhase && "Looking up your exposure"}
         </h1>
 
-        {/* ─── Main layout ──────────────────────────────────── */}
-        <div className={`flex gap-10 ${hasCards ? "" : "justify-center"}`}>
+        {/* ─── Main layout: fixed grid, top-aligned ── */}
+        <div className="grid gap-10 items-start" style={{ gridTemplateColumns: "280px 1fr" }}>
 
-          {/* LEFT: Person cards (visible once first card is formed) */}
-          {hasCards && (
-            <div className="w-[260px] shrink-0 flex flex-col gap-4">
-              {people.map((person, i) => (
-                <div key={i} onClick={() => setExpandedIndex(expandedIndex === i ? null : i)}>
-                  <PersonCard person={person} />
-                  {/* Lookup badge */}
-                  {person.lookupStatus === "loading" && (
-                    <div className="flex items-center gap-2 mt-2 px-2 text-text-secondary">
-                      <div className="w-3 h-3 rounded-full border-2 border-accent-purple/30 border-t-accent-purple animate-spin" />
-                      <span className="text-xs">Scanning...</span>
-                    </div>
-                  )}
-                  {person.lookupStatus === "done" && (
-                    <p className="text-xs text-accent-purple mt-2 px-2 cursor-pointer hover:underline">
-                      {person.exposureSummary}
-                    </p>
-                  )}
-                  {person.lookupStatus === "error" && (
-                    <p className="text-xs text-red-500 mt-2 px-2">Lookup failed</p>
-                  )}
-                  {/* Expanded detail */}
-                  {expandedIndex === i && person.exposureData && (
-                    <div className="mt-2 bg-card rounded-[20px] shadow-soft p-5">
-                      <ExposureDetail data={person.exposureData} />
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+          {/* LEFT: Person cards (column always reserved, top-aligned with right) */}
+          <div className="flex flex-col gap-4">
+            {/* Placeholder card when no people added yet */}
+            {people.length === 0 && (
+              <div
+                className="bg-card rounded-[28px] shadow-soft flex flex-col justify-center opacity-30"
+                style={{ height: 136, padding: "20px 24px" }}
+              >
+                <p className="text-[10px] uppercase tracking-widest text-accent-purple font-semibold mb-1">
+                  You
+                </p>
+                <p className="text-lg font-medium text-text-primary">First Last</p>
+                <p className="text-lg text-text-secondary">XXX-XXX-XXXX</p>
+              </div>
+            )}
+            {people.map((person, i) => (
+              <div
+                key={i}
+                className="onboard-fade-in"
+                style={{ animationDelay: `${i * 200}ms`, animationFillMode: "backwards" }}
+                onClick={() => setExpandedIndex(expandedIndex === i ? null : i)}
+              >
+                <PersonCard person={person} />
+                {/* Lookup badge */}
+                {person.lookupStatus === "loading" && (
+                  <div className="flex items-center gap-2 mt-2 px-2 text-text-secondary">
+                    <div className="w-3 h-3 rounded-full border-2 border-accent-purple/30 border-t-accent-purple animate-spin" />
+                    <span className="text-xs">Scanning...</span>
+                  </div>
+                )}
+                {person.lookupStatus === "done" && (
+                  <p className="text-xs text-accent-purple mt-2 px-2 cursor-pointer hover:underline">
+                    {person.exposureSummary}
+                  </p>
+                )}
+                {person.lookupStatus === "error" && (
+                  <p className="text-xs text-red-500 mt-2 px-2">Lookup failed</p>
+                )}
+                {/* Expanded detail */}
+                {expandedIndex === i && person.exposureData && (
+                  <div className="mt-2 bg-card rounded-[20px] shadow-soft p-5">
+                    <ExposureDetail data={person.exposureData} />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
 
-          {/* RIGHT: Input form / questions */}
-          <div className={`flex-1 flex flex-col gap-4 ${hasCards ? "" : "max-w-md"}`}>
+          {/* RIGHT: Input form / questions (never moves, top-aligned with cards) */}
+          <div className={`flex flex-col gap-4 max-w-lg phase-content ${visible ? "phase-visible" : "phase-hidden"}`}>
 
             {/* ── Self input phase ─────────────────────────── */}
             {phase === "self_input" && (
               <div className="flex flex-col gap-4" onKeyDown={handleSelfKeyDown}>
                 {/* Name field */}
                 {selfNameFrozen ? (
-                  <div className={FROZEN_CLASS}>{selfName}</div>
+                  <div
+                    className={`${FROZEN_CLASS} cursor-pointer hover:opacity-80`}
+                    style={FROZEN_STYLE}
+                    onClick={() => { setSelfNameFrozen(false); setTimeout(() => nameRef.current?.focus(), 50); }}
+                  >
+                    {selfName}
+                  </div>
                 ) : (
                   <input
                     ref={nameRef}
@@ -427,13 +509,20 @@ export default function OnboardingPage() {
                     placeholder="Your full name"
                     value={selfName}
                     onChange={(e) => setSelfName(e.target.value)}
+                    onBlur={() => { if (selfName.trim().length > 0) freezeSelfName(); }}
                     className={INPUT_CLASS}
                   />
                 )}
 
                 {/* Phone field */}
                 {selfPhoneFrozen ? (
-                  <div className={FROZEN_CLASS}>{formatPhoneNumber(selfPhone)}</div>
+                  <div
+                    className={`${FROZEN_CLASS} cursor-pointer hover:opacity-80`}
+                    style={FROZEN_STYLE}
+                    onClick={() => { setSelfPhoneFrozen(false); setTimeout(() => phoneRef.current?.focus(), 50); }}
+                  >
+                    {formatPhoneNumber(selfPhone)}
+                  </div>
                 ) : (
                   <input
                     ref={phoneRef}
@@ -441,51 +530,67 @@ export default function OnboardingPage() {
                     placeholder="(555) 123-4567"
                     value={selfPhone}
                     onChange={(e) => setSelfPhone(formatPhoneNumber(e.target.value))}
+                    onBlur={() => { if (stripPhone(selfPhone).length === 10) freezeSelfPhone(); }}
                     className={INPUT_CLASS}
                     disabled={!selfNameFrozen}
                   />
                 )}
 
-                {/* Done button — visible when both frozen */}
-                {selfAllFrozen && (
-                  <div className="flex justify-end">
-                    <button
-                      onClick={submitSelf}
-                      className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity animate-in fade-in duration-300"
-                    >
-                      Done
-                    </button>
-                  </div>
-                )}
+                {/* Done button — always visible */}
+                <div className="flex justify-end">
+                  <button
+                    onClick={() => {
+                      const nameValid = selfName.trim().length > 0;
+                      const phoneValid = stripPhone(selfPhone).length === 10;
+
+                      if (!selfNameFrozen && nameValid) {
+                        setSelfNameFrozen(true);
+                        if (!selfPhoneFrozen && phoneValid) {
+                          // Both valid — freeze both and submit
+                          setSelfPhoneFrozen(true);
+                          setTimeout(() => submitSelf(), 100);
+                        } else {
+                          setTimeout(() => phoneRef.current?.focus(), 100);
+                        }
+                      } else if (selfNameFrozen && !selfPhoneFrozen && phoneValid) {
+                        setSelfPhoneFrozen(true);
+                        setTimeout(() => submitSelf(), 100);
+                      } else if (selfAllFrozen) {
+                        submitSelf();
+                      }
+                    }}
+                    disabled={
+                      (!selfNameFrozen && selfName.trim().length === 0) || transitioning
+                    }
+                    className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft hover:opacity-90 transition-all duration-[1500ms] disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {selfAllFrozen ? "Done" : "Continue"}
+                  </button>
+                </div>
               </div>
             )}
 
             {/* ── Ask protect phase ────────────────────────── */}
             {phase === "ask_protect" && (
-              <div className="flex flex-col gap-4">
-                <h2
-                  className="text-2xl text-text-primary leading-tight"
-                  style={{ fontFamily: "var(--font-serif)" }}
-                >
-                  Do you want to protect a family member?
-                </h2>
-                <p className="text-text-secondary text-sm">
-                  Don&rsquo;t worry. If you don&rsquo;t want to add them now,
-                  you can always do so later!
-                </p>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setPhase("member_input")}
-                    className="flex-1 bg-accent-purple text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
-                  >
-                    Yes, add someone
-                  </button>
-                  <button
-                    onClick={startLookups}
-                    className="flex-1 bg-card text-text-primary rounded-full py-4 text-base font-medium shadow-soft hover:bg-canvas transition-colors"
-                  >
-                    Skip for now
-                  </button>
+              <div className="flex flex-col gap-4 onboard-fade-in">
+                <div className="flex flex-col gap-3">
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => setPhase("member_input")}
+                      className="flex-1 bg-accent-purple text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
+                    >
+                      Yes, add someone
+                    </button>
+                    <button
+                      onClick={startLookups}
+                      className="flex-1 bg-card text-text-primary rounded-full py-4 text-base font-medium shadow-soft hover:bg-canvas transition-colors"
+                    >
+                      Skip for now
+                    </button>
+                  </div>
+                  <p className="text-text-secondary text-xs text-center">
+                    Don&rsquo;t worry, you can always add them later!
+                  </p>
                 </div>
               </div>
             )}
@@ -495,30 +600,49 @@ export default function OnboardingPage() {
               <div className="flex flex-col gap-4" onKeyDown={handleMemberKeyDown}>
                 {/* Relationship select */}
                 {memberRelFrozen ? (
-                  <div className={FROZEN_CLASS}>
+                  <div
+                    className={`${FROZEN_CLASS} cursor-pointer hover:opacity-80`}
+                    style={FROZEN_STYLE}
+                    onClick={() => { setMemberRelFrozen(false); setTimeout(() => memberRelRef.current?.focus(), 50); }}
+                  >
                     {RELATIONSHIP_OPTIONS.find((o) => o.value === memberRel)?.label}
                   </div>
                 ) : (
-                  <select
-                    ref={memberRelRef}
-                    value={memberRel}
-                    onChange={(e) => setMemberRel(e.target.value as Relationship)}
-                    className={`${INPUT_CLASS} appearance-none cursor-pointer`}
-                  >
-                    <option value="" disabled>
-                      Relationship
-                    </option>
-                    {RELATIONSHIP_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
+                  <div className="relative">
+                    <select
+                      ref={memberRelRef}
+                      value={memberRel}
+                      onChange={(e) => setMemberRel(e.target.value as Relationship)}
+                      onBlur={() => freezeMemberRel()}
+                      className={`${INPUT_CLASS} appearance-none cursor-pointer pr-12`}
+                    >
+                      <option value="" disabled>
+                        Relationship
                       </option>
-                    ))}
-                  </select>
+                      {RELATIONSHIP_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <svg
+                      className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-text-secondary"
+                      width="16" height="16" viewBox="0 0 16 16" fill="none"
+                    >
+                      <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
                 )}
 
                 {/* Name field */}
                 {memberNameFrozen ? (
-                  <div className={FROZEN_CLASS}>{memberName}</div>
+                  <div
+                    className={`${FROZEN_CLASS} cursor-pointer hover:opacity-80`}
+                    style={FROZEN_STYLE}
+                    onClick={() => { setMemberNameFrozen(false); setTimeout(() => memberNameRef.current?.focus(), 50); }}
+                  >
+                    {memberName}
+                  </div>
                 ) : (
                   <input
                     ref={memberNameRef}
@@ -526,6 +650,7 @@ export default function OnboardingPage() {
                     placeholder="Their full name"
                     value={memberName}
                     onChange={(e) => setMemberName(e.target.value)}
+                    onBlur={() => { if (memberName.trim().length > 0) freezeMemberName(); }}
                     className={INPUT_CLASS}
                     disabled={!memberRelFrozen}
                   />
@@ -533,7 +658,13 @@ export default function OnboardingPage() {
 
                 {/* Phone field */}
                 {memberPhoneFrozen ? (
-                  <div className={FROZEN_CLASS}>{formatPhoneNumber(memberPhone)}</div>
+                  <div
+                    className={`${FROZEN_CLASS} cursor-pointer hover:opacity-80`}
+                    style={FROZEN_STYLE}
+                    onClick={() => { setMemberPhoneFrozen(false); setTimeout(() => memberPhoneRef.current?.focus(), 50); }}
+                  >
+                    {formatPhoneNumber(memberPhone)}
+                  </div>
                 ) : (
                   <input
                     ref={memberPhoneRef}
@@ -541,52 +672,62 @@ export default function OnboardingPage() {
                     placeholder="(555) 123-4567"
                     value={memberPhone}
                     onChange={(e) => setMemberPhone(formatPhoneNumber(e.target.value))}
+                    onBlur={() => { if (stripPhone(memberPhone).length === 10) freezeMemberPhone(); }}
                     className={INPUT_CLASS}
                     disabled={!memberNameFrozen}
                   />
                 )}
 
-                {/* Done / Continue button */}
-                {memberAllFrozen ? (
-                  <div className="flex justify-end">
-                    <button
-                      onClick={submitMember}
-                      className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity animate-in fade-in duration-300"
-                    >
-                      Done
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex justify-end">
-                    <button
-                      onClick={() => {
-                        if (!memberRelFrozen) freezeMemberRel();
-                        else if (!memberNameFrozen && memberName.trim()) freezeMemberName();
-                        else if (!memberPhoneFrozen && stripPhone(memberPhone).length === 10) freezeMemberPhone();
-                      }}
-                      disabled={
-                        (!memberRelFrozen && false) ||
-                        (memberRelFrozen && !memberNameFrozen && memberName.trim().length === 0) ||
-                        (memberNameFrozen && !memberPhoneFrozen && stripPhone(memberPhone).length !== 10)
+                {/* Done / Continue button — always visible */}
+                <div className="flex justify-end">
+                  <button
+                    onClick={() => {
+                      const nameValid = memberName.trim().length > 0;
+                      const phoneValid = stripPhone(memberPhone).length === 10;
+
+                      if (!memberRelFrozen) {
+                        setMemberRelFrozen(true);
+                        if (nameValid) {
+                          setMemberNameFrozen(true);
+                          if (phoneValid) {
+                            setMemberPhoneFrozen(true);
+                            setTimeout(() => submitMember(), 100);
+                          } else {
+                            setTimeout(() => memberPhoneRef.current?.focus(), 100);
+                          }
+                        } else {
+                          setTimeout(() => memberNameRef.current?.focus(), 100);
+                        }
+                      } else if (!memberNameFrozen && nameValid) {
+                        setMemberNameFrozen(true);
+                        if (phoneValid) {
+                          setMemberPhoneFrozen(true);
+                          setTimeout(() => submitMember(), 100);
+                        } else {
+                          setTimeout(() => memberPhoneRef.current?.focus(), 100);
+                        }
+                      } else if (memberNameFrozen && !memberPhoneFrozen && phoneValid) {
+                        setMemberPhoneFrozen(true);
+                        setTimeout(() => submitMember(), 100);
+                      } else if (memberAllFrozen) {
+                        submitMember();
                       }
-                      className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
-                    >
-                      Continue
-                    </button>
-                  </div>
-                )}
+                    }}
+                    disabled={
+                      ((memberRelFrozen && !memberNameFrozen && memberName.trim().length === 0) ||
+                      (memberNameFrozen && !memberPhoneFrozen && stripPhone(memberPhone).length !== 10)) || transitioning
+                    }
+                    className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-all duration-[1500ms]"
+                  >
+                    {memberAllFrozen ? "Done" : "Continue"}
+                  </button>
+                </div>
               </div>
             )}
 
             {/* ── Ask another phase ────────────────────────── */}
             {phase === "ask_another" && (
-              <div className="flex flex-col gap-4">
-                <h2
-                  className="text-2xl text-text-primary leading-tight"
-                  style={{ fontFamily: "var(--font-serif)" }}
-                >
-                  Add another person?
-                </h2>
+              <div className="flex flex-col gap-4 onboard-fade-in">
                 <div className="flex gap-3">
                   <button
                     onClick={() => setPhase("member_input")}
