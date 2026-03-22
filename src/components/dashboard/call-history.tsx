@@ -58,9 +58,9 @@ export function CallHistory({
   onSelectCall,
 }: CallHistoryProps) {
   return (
-    <div className="bg-card rounded-[28px] shadow-soft p-8 flex flex-col overflow-hidden">
+    <div className="bg-card rounded-[28px] shadow-soft p-6 pb-7 flex flex-col overflow-hidden">
       <h3
-        className="text-lg text-text-primary mb-6"
+        className="text-lg text-text-primary mb-4"
         style={{ fontFamily: "var(--font-serif)" }}
       >
         Call History

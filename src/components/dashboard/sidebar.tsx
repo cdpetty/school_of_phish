@@ -6,6 +6,8 @@ interface SidebarProps {
   familyMembers: FamilyMember[];
   selectedMemberId: string;
   onSelectMember: (id: string) => void;
+  showTutorial?: boolean;
+  onToggleTutorial?: () => void;
 }
 
 function getInitials(name: string): string {
@@ -28,6 +30,8 @@ export function Sidebar({
   familyMembers,
   selectedMemberId,
   onSelectMember,
+  showTutorial,
+  onToggleTutorial,
 }: SidebarProps) {
   return (
     <aside className="w-[320px] shrink-0 bg-canvas border-r border-text-secondary/10 flex flex-col h-full">
@@ -36,6 +40,28 @@ export function Sidebar({
         <h2 className="font-serif text-2xl text-text-primary">
           School of Phish
         </h2>
+      </div>
+
+      {/* How does it work card */}
+      <div className="px-4 mb-3">
+        <button
+          onClick={onToggleTutorial}
+          className={`w-full rounded-[28px] p-5 text-left transition-all duration-300 ${
+            showTutorial
+              ? "bg-accent-purple text-white shadow-soft"
+              : "bg-card shadow-soft hover:shadow-md"
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className={showTutorial ? "text-white" : "text-accent-purple"}>
+              <circle cx="10" cy="10" r="9" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M10 9v5M10 6.5v.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <span className={`text-sm font-medium ${showTutorial ? "text-white" : "text-text-primary"}`}>
+              How does School of Phish work?
+            </span>
+          </div>
+        </button>
       </div>
 
       {/* Member list */}

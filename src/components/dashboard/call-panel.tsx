@@ -197,7 +197,7 @@ export function CallPanel({ selectedCall, selectedMember, onCallStarted }: CallP
   }
 
   return (
-    <div className="bg-card rounded-[28px] shadow-soft p-8 flex flex-col overflow-hidden">
+    <div className="bg-card rounded-[28px] shadow-soft p-6 pb-7 flex flex-col overflow-hidden">
       <h3
         className="text-lg text-text-primary mb-4"
         style={{ fontFamily: "var(--font-serif)" }}

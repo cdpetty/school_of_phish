@@ -45,7 +45,12 @@ export default async function DashboardPage() {
     .eq("family_id", family.id)
     .order("created_at", { ascending: true });
 
-  const members = familyMembers ?? [];
+  // Ensure "self" is always first
+  const members = (familyMembers ?? []).sort((a, b) => {
+    if (a.relationship === "self") return -1;
+    if (b.relationship === "self") return 1;
+    return 0;
+  });
   const memberIds = members.map((m) => m.id);
 
   // Fetch calls for all family members

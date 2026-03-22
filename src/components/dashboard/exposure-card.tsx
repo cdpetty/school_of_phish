@@ -53,9 +53,9 @@ export function ExposureCard({ member, exposureReport }: ExposureCardProps) {
   ].filter(Boolean) as Array<{ label: string; value: string; warning?: boolean }>;
 
   return (
-    <div className="bg-card rounded-[28px] shadow-soft p-8">
+    <div className="bg-card rounded-[28px] shadow-soft p-6 pb-7">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-2">
         <h2
           className="text-xl text-text-primary"
           style={{ fontFamily: "var(--font-serif)" }}
@@ -67,6 +67,9 @@ export function ExposureCard({ member, exposureReport }: ExposureCardProps) {
           High Visibility
         </span>
       </div>
+      <p className="text-sm text-text-secondary/60 mb-6">
+        This is the easily obtainable publicly available data that scammers will use to convince you they are authentic
+      </p>
 
       {hasData ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">

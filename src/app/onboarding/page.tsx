@@ -53,10 +53,10 @@ function stripPhone(value: string): string {
 }
 
 // Animation timing
-const MSG_FADE_IN = 300;
-const MSG_HOLD = 800;
-const MSG_FADE_OUT = 300;
-const MSG_CYCLE = MSG_FADE_IN + MSG_HOLD + MSG_FADE_OUT; // 1400ms per message
+const MSG_FADE_IN = 400;
+const MSG_HOLD = 780;
+const MSG_FADE_OUT = 400;
+const MSG_CYCLE = MSG_FADE_IN + MSG_HOLD + MSG_FADE_OUT; // 1580ms per message
 const PERSON_STAGGER = 2000; // delay between each person starting
 
 const INPUT_CLASS =
@@ -341,16 +341,14 @@ export default function OnboardingPage() {
       }
     }
 
-    // Run cascading animation (staggered per person)
-    const animPromises = people.map((_, i) =>
-      new Promise<void>((resolve) => {
-        setTimeout(() => {
-          runPersonAnimation(i).then(resolve);
-        }, i * PERSON_STAGGER);
-      })
-    );
-
-    await Promise.all(animPromises);
+    // Run animation sequentially — each person completes before the next starts
+    for (let i = 0; i < people.length; i++) {
+      await runPersonAnimation(i);
+      // Brief pause between people
+      if (i < people.length - 1) {
+        await new Promise((r) => setTimeout(r, 500));
+      }
+    }
 
     // All complete — show CTA after a brief pause
     setTimeout(() => {
@@ -454,24 +452,36 @@ export default function OnboardingPage() {
                   {isLookupPhase && anim && (
                     <div className="flex-1 min-w-[250px]">
                       {anim.messageIndex < 4 && anim.messageIndex >= 0 ? (
-                        <p
-                          className="text-base text-text-secondary italic research-msg"
+                        <div
+                          className="rounded-[28px] flex items-center justify-center px-6 transition-all"
                           style={{
-                            fontFamily: "var(--font-serif)",
-                            opacity: anim.textVisible ? 1 : 0,
-                            transition: `opacity ${anim.textVisible ? MSG_FADE_IN : MSG_FADE_OUT}ms ease`,
+                            height: 136,
+                            backgroundColor: anim.textVisible ? "#F3E8FF" : "#FAFAFE",
+                            transition: `background-color ${anim.textVisible ? MSG_FADE_IN : MSG_FADE_OUT}ms ease, opacity ${anim.textVisible ? MSG_FADE_IN : MSG_FADE_OUT}ms ease`,
                           }}
                         >
-                          {RESEARCH_MESSAGES[anim.messageIndex]}
-                        </p>
+                          <p
+                            className="text-base italic text-accent-purple"
+                            style={{
+                              fontFamily: "var(--font-serif)",
+                              opacity: anim.textVisible ? 1 : 0,
+                              transition: `opacity ${anim.textVisible ? MSG_FADE_IN : MSG_FADE_OUT}ms ease`,
+                            }}
+                          >
+                            {RESEARCH_MESSAGES[anim.messageIndex]}
+                          </p>
+                        </div>
                       ) : anim.messageIndex === 4 ? (
-                        <div className="bg-card rounded-[20px] shadow-soft px-5 py-4 onboard-fade-in">
-                          <div className="flex items-center gap-2">
-                            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" className="text-accent-purple shrink-0">
-                              <path d="M4.5 9l3 3 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                              <circle cx="9" cy="9" r="8" stroke="currentColor" strokeWidth="1.5" />
+                        <div
+                          className="rounded-[28px] shadow-soft flex items-center justify-center px-6 onboard-fade-in"
+                          style={{ height: 136, backgroundColor: "#E8F5E9" }}
+                        >
+                          <div className="flex items-center gap-3">
+                            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" className="text-green-700 shrink-0">
+                              <path d="M5.5 11l4 4 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                              <circle cx="11" cy="11" r="10" stroke="currentColor" strokeWidth="1.5" />
                             </svg>
-                            <span className="text-sm font-medium text-text-primary">
+                            <span className="text-base font-medium text-green-800">
                               Information search complete
                             </span>
                           </div>
@@ -494,10 +504,10 @@ export default function OnboardingPage() {
                     className="text-lg text-text-primary group-hover:text-accent-purple transition-colors"
                     style={{ fontFamily: "var(--font-serif)" }}
                   >
-                    Click to learn more about how scammers are using your information and how to avoid it
+                    You&rsquo;re all set up and ready to start training to stop the scammers.
                   </p>
                   <p className="text-sm text-accent-purple mt-2 flex items-center gap-1">
-                    Continue to dashboard
+                    Click here to get started
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                       <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
