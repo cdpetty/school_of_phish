@@ -17,12 +17,9 @@ interface Person {
 }
 
 type Phase =
-  | "name"
-  | "phone"
+  | "self_input"
   | "ask_protect"
-  | "member_name"
-  | "member_phone"
-  | "member_relationship"
+  | "member_input"
   | "ask_another"
   | "lookup"
   | "results";
@@ -53,58 +50,40 @@ function buildExposureSummary(data: Record<string, unknown>): string {
   const phones = data.phones as unknown[] | undefined;
   const relatives = data.relatives as unknown[] | undefined;
   const emails = data.emails as unknown[] | undefined;
-
   if (addresses?.length) parts.push(`${addresses.length} address${addresses.length > 1 ? "es" : ""}`);
   if (phones?.length) parts.push(`${phones.length} phone${phones.length > 1 ? "s" : ""}`);
   if (emails?.length) parts.push(`${emails.length} email${emails.length > 1 ? "s" : ""}`);
   if (relatives?.length) parts.push(`${relatives.length} relative${relatives.length > 1 ? "s" : ""}`);
-
   return parts.length > 0 ? parts.join(", ") + " found" : "No public data found";
 }
 
 const INPUT_CLASS =
-  "w-full bg-card rounded-[28px] px-6 py-4 text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-shadow";
+  "w-full bg-card rounded-[28px] px-6 py-4 text-lg text-text-primary placeholder:text-text-secondary/50 shadow-soft outline-none focus:ring-2 focus:ring-accent-purple/40 transition-all duration-300";
 
-// ─── Person Card ─────────────────────────────────────────
-function PersonCard({
-  person,
-  expanded,
-  onToggle,
-}: {
-  person: Person;
-  expanded: boolean;
-  onToggle: () => void;
-}) {
-  const label = person.relationship === "self" ? "You" : person.relationship.charAt(0).toUpperCase() + person.relationship.slice(1);
+const FROZEN_CLASS =
+  "w-full bg-accent-purple rounded-[28px] px-6 py-4 text-lg text-white font-medium transition-all duration-500";
+
+// ─── Person Card (left column) ────────────────────────────
+function PersonCard({ person }: { person: Person }) {
+  const label =
+    person.relationship === "self"
+      ? "You"
+      : person.relationship.charAt(0).toUpperCase() + person.relationship.slice(1);
 
   return (
-    <div className="transition-all duration-500">
-      <div
-        onClick={person.lookupStatus === "done" ? onToggle : undefined}
-        className={`bg-card rounded-[28px] shadow-soft p-5 transition-all duration-300 ${
-          person.lookupStatus === "done" ? "cursor-pointer hover:shadow-md" : ""
-        }`}
-      >
-        <p className="text-[10px] uppercase tracking-widest text-accent-purple font-semibold mb-1">
-          {label}
-        </p>
-        <p className="text-base font-medium text-text-primary">{person.name}</p>
-        <p className="text-sm text-text-secondary">{person.phone}</p>
-      </div>
-
-      {/* Expanded exposure data */}
-      {expanded && person.exposureData && (
-        <div className="mt-2 bg-card rounded-[20px] shadow-soft p-5 animate-in fade-in slide-in-from-top-2 duration-300">
-          <ExposureDetail data={person.exposureData} />
-        </div>
-      )}
+    <div className="bg-card rounded-[28px] shadow-soft p-5 transition-all duration-500 animate-in fade-in slide-in-from-right-4">
+      <p className="text-[10px] uppercase tracking-widest text-accent-purple font-semibold mb-1">
+        {label}
+      </p>
+      <p className="text-base font-medium text-text-primary">{person.name}</p>
+      <p className="text-sm text-text-secondary">{person.phone}</p>
     </div>
   );
 }
 
-// ─── Exposure Detail (expanded view) ─────────────────────
+// ─── Exposure Detail ──────────────────────────────────────
 function ExposureDetail({ data }: { data: Record<string, unknown> }) {
-  function formatArray(arr: unknown[], key: string, limit = 6): string {
+  function fmtArr(arr: unknown[], key: string, limit = 6): string {
     if (!Array.isArray(arr) || arr.length === 0) return "";
     const items = arr
       .map((item) => {
@@ -116,75 +95,29 @@ function ExposureDetail({ data }: { data: Record<string, unknown> }) {
         return "";
       })
       .filter(Boolean);
-    if (items.length > limit) {
-      return items.slice(0, limit).join(", ") + ` (+${items.length - limit} more)`;
-    }
+    if (items.length > limit) return items.slice(0, limit).join(", ") + ` (+${items.length - limit} more)`;
     return items.join(", ");
   }
 
   const fields = [
     { label: "Full Name", value: data.name as string },
     data.age ? { label: "Age", value: String(data.age) } : null,
-    { label: "Associated Addresses", value: formatArray(data.addresses as unknown[] || [], "fullAddress") },
-    { label: "Associated Phone Numbers", value: formatArray(data.phones as unknown[] || [], "phone") },
-    { label: "Email Addresses", value: formatArray(data.emails as unknown[] || [], "email") },
-    { label: "Employer", value: formatArray(data.workplace as unknown[] || [], "company") },
-    { label: "Known Relatives", value: formatArray(data.relatives as unknown[] || [], "name", 6), warning: true },
-    { label: "Known Associates", value: formatArray(data.associates as unknown[] || [], "name", 6), warning: true },
+    { label: "Addresses", value: fmtArr(data.addresses as unknown[] || [], "fullAddress") },
+    { label: "Phones", value: fmtArr(data.phones as unknown[] || [], "phone") },
+    { label: "Emails", value: fmtArr(data.emails as unknown[] || [], "email") },
+    { label: "Relatives", value: fmtArr(data.relatives as unknown[] || [], "name", 6), warning: true },
   ].filter((f): f is { label: string; value: string; warning?: boolean } => f !== null && !!f.value);
 
   return (
     <div className="flex flex-col gap-3">
-      {fields.map((field) => (
-        <div key={field.label}>
-          <p className="text-[10px] uppercase tracking-widest text-text-secondary font-medium mb-0.5">
-            {field.label}
-          </p>
-          <p className={`text-sm ${field.warning ? "text-accent-purple" : "text-text-primary"}`}>
-            {field.value}
-          </p>
+      {fields.map((f) => (
+        <div key={f.label}>
+          <p className="text-[10px] uppercase tracking-widest text-text-secondary font-medium mb-0.5">{f.label}</p>
+          <p className={`text-sm ${f.warning ? "text-accent-purple" : "text-text-primary"}`}>{f.value}</p>
         </div>
       ))}
     </div>
   );
-}
-
-// ─── Exposure Summary Badge ──────────────────────────────
-function ExposureBadge({
-  person,
-  onClick,
-}: {
-  person: Person;
-  onClick: () => void;
-}) {
-  if (person.lookupStatus === "loading") {
-    return (
-      <div className="flex items-center gap-2 text-text-secondary">
-        <div className="w-3 h-3 rounded-full border-2 border-accent-purple/30 border-t-accent-purple animate-spin" />
-        <span className="text-xs">Scanning...</span>
-      </div>
-    );
-  }
-
-  if (person.lookupStatus === "done" && person.exposureSummary) {
-    return (
-      <button
-        onClick={onClick}
-        className="flex items-center gap-2 text-sm text-accent-purple hover:underline transition-colors"
-      >
-        <span>{person.exposureSummary}</span>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0">
-          <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-    );
-  }
-
-  if (person.lookupStatus === "error") {
-    return <span className="text-xs text-red-500">Lookup failed</span>;
-  }
-
-  return null;
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -192,109 +125,129 @@ function ExposureBadge({
 // ═══════════════════════════════════════════════════════════
 export default function OnboardingPage() {
   const router = useRouter();
-  const [phase, setPhase] = useState<Phase>("name");
+  const [phase, setPhase] = useState<Phase>("self_input");
   const [people, setPeople] = useState<Person[]>([]);
-  const [currentInput, setCurrentInput] = useState("");
-  const [currentRelationship, setCurrentRelationship] = useState<Relationship>("parent");
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Self input fields
+  const [selfName, setSelfName] = useState("");
+  const [selfPhone, setSelfPhone] = useState("");
+  const [selfNameFrozen, setSelfNameFrozen] = useState(false);
+  const [selfPhoneFrozen, setSelfPhoneFrozen] = useState(false);
+
+  // Member input fields
+  const [memberRel, setMemberRel] = useState<Relationship>("parent");
+  const [memberName, setMemberName] = useState("");
+  const [memberPhone, setMemberPhone] = useState("");
+  const [memberRelFrozen, setMemberRelFrozen] = useState(false);
+  const [memberNameFrozen, setMemberNameFrozen] = useState(false);
+  const [memberPhoneFrozen, setMemberPhoneFrozen] = useState(false);
+
+  const nameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const memberRelRef = useRef<HTMLSelectElement>(null);
+  const memberNameRef = useRef<HTMLInputElement>(null);
+  const memberPhoneRef = useRef<HTMLInputElement>(null);
 
   const isLookupPhase = phase === "lookup" || phase === "results";
+  const hasCards = people.length > 0;
+  const allLookupsDone = people.every((p) => p.lookupStatus === "done" || p.lookupStatus === "error");
 
-  // Auto-focus input when phase changes
+  // Auto-focus on phase change
   useEffect(() => {
-    setTimeout(() => inputRef.current?.focus(), 100);
-  }, [phase]);
-
-  // ─── Input validation ──────────────────────────────────
-  const canContinue = (() => {
-    switch (phase) {
-      case "name":
-      case "member_name":
-        return currentInput.trim().length > 0;
-      case "phone":
-      case "member_phone":
-        return stripPhone(currentInput).length === 10;
-      default:
-        return false;
+    if (phase === "self_input" && !selfNameFrozen) {
+      setTimeout(() => nameRef.current?.focus(), 100);
     }
-  })();
-
-  // ─── Handle continue button ────────────────────────────
-  function handleContinue() {
-    switch (phase) {
-      case "name":
-        // Store name, move to phone
-        setPeople([{ name: currentInput.trim(), phone: "", relationship: "self", lookupStatus: "idle" }]);
-        setCurrentInput("");
-        setPhase("phone");
-        break;
-
-      case "phone":
-        // Update person's phone, form card, ask about family
-        setPeople((prev) => {
-          const updated = [...prev];
-          updated[0] = { ...updated[0], phone: formatPhoneNumber(currentInput) };
-          return updated;
-        });
-        setCurrentInput("");
-        setPhase("ask_protect");
-        break;
-
-      case "member_name":
-        // Store member name temporarily, ask for phone
-        setPeople((prev) => [
-          ...prev,
-          { name: currentInput.trim(), phone: "", relationship: currentRelationship, lookupStatus: "idle" },
-        ]);
-        setCurrentInput("");
-        setPhase("member_phone");
-        break;
-
-      case "member_phone":
-        // Update last member's phone
-        setPeople((prev) => {
-          const updated = [...prev];
-          updated[updated.length - 1] = {
-            ...updated[updated.length - 1],
-            phone: formatPhoneNumber(currentInput),
-          };
-          return updated;
-        });
-        setCurrentInput("");
-        setPhase("ask_another");
-        break;
+    if (phase === "member_input" && !memberRelFrozen) {
+      setTimeout(() => memberRelRef.current?.focus(), 100);
     }
+  }, [phase, selfNameFrozen, memberRelFrozen]);
+
+  // ─── Freeze self name ────────────────────────────────────
+  function freezeSelfName() {
+    if (selfName.trim().length === 0) return;
+    setSelfNameFrozen(true);
+    setTimeout(() => phoneRef.current?.focus(), 100);
   }
 
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter" && canContinue) {
-      handleContinue();
-    }
+  // ─── Freeze self phone ───────────────────────────────────
+  function freezeSelfPhone() {
+    if (stripPhone(selfPhone).length !== 10) return;
+    setSelfPhoneFrozen(true);
   }
 
-  // ─── Start Enformion lookups ───────────────────────────
+  // ─── Submit self → card slides left ──────────────────────
+  function submitSelf() {
+    setPeople([
+      {
+        name: selfName.trim(),
+        phone: formatPhoneNumber(selfPhone),
+        relationship: "self",
+        lookupStatus: "idle",
+      },
+    ]);
+    setPhase("ask_protect");
+  }
+
+  // ─── Freeze member fields ────────────────────────────────
+  function freezeMemberRel() {
+    setMemberRelFrozen(true);
+    setTimeout(() => memberNameRef.current?.focus(), 100);
+  }
+
+  function freezeMemberName() {
+    if (memberName.trim().length === 0) return;
+    setMemberNameFrozen(true);
+    setTimeout(() => memberPhoneRef.current?.focus(), 100);
+  }
+
+  function freezeMemberPhone() {
+    if (stripPhone(memberPhone).length !== 10) return;
+    setMemberPhoneFrozen(true);
+  }
+
+  // ─── Submit member → card slides left ────────────────────
+  function submitMember() {
+    setPeople((prev) => [
+      ...prev,
+      {
+        name: memberName.trim(),
+        phone: formatPhoneNumber(memberPhone),
+        relationship: memberRel,
+        lookupStatus: "idle",
+      },
+    ]);
+    // Reset member fields
+    setMemberRel("parent");
+    setMemberName("");
+    setMemberPhone("");
+    setMemberRelFrozen(false);
+    setMemberNameFrozen(false);
+    setMemberPhoneFrozen(false);
+    setPhase("ask_another");
+  }
+
+  // ─── Start Enformion lookups ─────────────────────────────
   async function startLookups() {
     setPhase("lookup");
 
-    // First, save to Supabase
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
     if (!user) {
       router.push("/login");
       return;
     }
 
-    // Upsert profile
     await supabase.from("profiles").upsert({
       id: user.id,
       full_name: people[0].name,
       phone: stripPhone(people[0].phone),
     });
 
-    // Get or create family
     const { data: existingFamilies } = await supabase
       .from("families")
       .select("*")
@@ -316,9 +269,7 @@ export default function OnboardingPage() {
       return;
     }
 
-    // Insert family members and trigger lookups in parallel
     const lookupPromises = people.map(async (person, index) => {
-      // Insert family member
       const { data: member } = await supabase
         .from("family_members")
         .insert({
@@ -334,14 +285,12 @@ export default function OnboardingPage() {
 
       if (!member) return;
 
-      // Update status to loading
       setPeople((prev) => {
-        const updated = [...prev];
-        updated[index] = { ...updated[index], lookupStatus: "loading" };
-        return updated;
+        const u = [...prev];
+        u[index] = { ...u[index], lookupStatus: "loading" };
+        return u;
       });
 
-      // Call Enformion
       try {
         const res = await fetch("/api/enformion", {
           method: "POST",
@@ -352,30 +301,28 @@ export default function OnboardingPage() {
         if (res.ok) {
           const report = await res.json();
           const rawData = report.raw_data as Record<string, unknown>;
-          const summary = buildExposureSummary(rawData);
-
           setPeople((prev) => {
-            const updated = [...prev];
-            updated[index] = {
-              ...updated[index],
+            const u = [...prev];
+            u[index] = {
+              ...u[index],
               exposureData: rawData,
-              exposureSummary: summary,
+              exposureSummary: buildExposureSummary(rawData),
               lookupStatus: "done",
             };
-            return updated;
+            return u;
           });
         } else {
           setPeople((prev) => {
-            const updated = [...prev];
-            updated[index] = { ...updated[index], lookupStatus: "error" };
-            return updated;
+            const u = [...prev];
+            u[index] = { ...u[index], lookupStatus: "error" };
+            return u;
           });
         }
       } catch {
         setPeople((prev) => {
-          const updated = [...prev];
-          updated[index] = { ...updated[index], lookupStatus: "error" };
-          return updated;
+          const u = [...prev];
+          u[index] = { ...u[index], lookupStatus: "error" };
+          return u;
         });
       }
     });
@@ -384,280 +331,317 @@ export default function OnboardingPage() {
     setPhase("results");
   }
 
-  // ─── Check if all lookups are done ─────────────────────
-  const allLookupsDone = people.every((p) => p.lookupStatus === "done" || p.lookupStatus === "error");
+  // ─── Key handlers ────────────────────────────────────────
+  function handleSelfKeyDown(e: React.KeyboardEvent) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    if (!selfNameFrozen && selfName.trim().length > 0) {
+      freezeSelfName();
+    } else if (selfNameFrozen && !selfPhoneFrozen && stripPhone(selfPhone).length === 10) {
+      freezeSelfPhone();
+    }
+  }
 
-  // ═══════════════════════════════════════════════════════
+  function handleMemberKeyDown(e: React.KeyboardEvent) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    if (!memberRelFrozen) {
+      freezeMemberRel();
+    } else if (!memberNameFrozen && memberName.trim().length > 0) {
+      freezeMemberName();
+    } else if (memberNameFrozen && !memberPhoneFrozen && stripPhone(memberPhone).length === 10) {
+      freezeMemberPhone();
+    }
+  }
+
+  const selfAllFrozen = selfNameFrozen && selfPhoneFrozen;
+  const memberAllFrozen = memberRelFrozen && memberNameFrozen && memberPhoneFrozen;
+
+  // ═══════════════════════════════════════════════════════════
   // RENDER
-  // ═══════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════
   return (
-    <div className="min-h-dvh bg-canvas flex flex-col items-center justify-start pt-24 p-6">
-      <div
-        className={`w-full flex flex-col gap-6 transition-all duration-700 ease-in-out ${
-          isLookupPhase ? "max-w-3xl" : "max-w-md"
-        }`}
-      >
-        {/* ─── Built-up cards + lookup results ───────────── */}
-        {isLookupPhase && (
-          <div className="flex gap-8">
-            {/* Left: person cards */}
-            <div className="flex flex-col gap-4 w-[280px] shrink-0">
+    <div className="min-h-dvh bg-canvas flex flex-col items-center pt-20 px-6">
+      <div className="w-full max-w-4xl">
+        {/* ─── Title (fixed at top center) ──────────────────── */}
+        <h1
+          className="text-3xl text-text-primary leading-tight text-center mb-12"
+          style={{ fontFamily: "var(--font-serif)" }}
+        >
+          {phase === "self_input" && "Let\u2019s get to know you"}
+          {phase === "ask_protect" && "Let\u2019s get to know you"}
+          {phase === "member_input" && "Add a family member"}
+          {phase === "ask_another" && "Add a family member"}
+          {isLookupPhase && "Looking up your exposure"}
+        </h1>
+
+        {/* ─── Main layout ──────────────────────────────────── */}
+        <div className={`flex gap-10 ${hasCards ? "" : "justify-center"}`}>
+
+          {/* LEFT: Person cards (visible once first card is formed) */}
+          {hasCards && (
+            <div className="w-[260px] shrink-0 flex flex-col gap-4">
               {people.map((person, i) => (
-                <PersonCard
-                  key={i}
-                  person={person}
-                  expanded={expandedIndex === i}
-                  onToggle={() => setExpandedIndex(expandedIndex === i ? null : i)}
-                />
+                <div key={i} onClick={() => setExpandedIndex(expandedIndex === i ? null : i)}>
+                  <PersonCard person={person} />
+                  {/* Lookup badge */}
+                  {person.lookupStatus === "loading" && (
+                    <div className="flex items-center gap-2 mt-2 px-2 text-text-secondary">
+                      <div className="w-3 h-3 rounded-full border-2 border-accent-purple/30 border-t-accent-purple animate-spin" />
+                      <span className="text-xs">Scanning...</span>
+                    </div>
+                  )}
+                  {person.lookupStatus === "done" && (
+                    <p className="text-xs text-accent-purple mt-2 px-2 cursor-pointer hover:underline">
+                      {person.exposureSummary}
+                    </p>
+                  )}
+                  {person.lookupStatus === "error" && (
+                    <p className="text-xs text-red-500 mt-2 px-2">Lookup failed</p>
+                  )}
+                  {/* Expanded detail */}
+                  {expandedIndex === i && person.exposureData && (
+                    <div className="mt-2 bg-card rounded-[20px] shadow-soft p-5">
+                      <ExposureDetail data={person.exposureData} />
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
+          )}
 
-            {/* Right: lookup status + results */}
-            <div className="flex-1 flex flex-col justify-center">
-              {!allLookupsDone ? (
-                <div className="flex flex-col items-center gap-6 py-8">
-                  <BreathingOrb intensity="gentle" size={80} />
-                  <p
-                    className="text-xl text-text-primary text-center"
-                    style={{ fontFamily: "var(--font-serif)" }}
-                  >
-                    Now looking up publicly available information scammers may
-                    use...
-                  </p>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {people.map((person, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center gap-3 py-3 border-b border-text-secondary/10 last:border-0"
-                    >
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-text-primary">
-                          {person.name}
-                        </p>
-                        <ExposureBadge
-                          person={person}
-                          onClick={() => setExpandedIndex(expandedIndex === i ? null : i)}
-                        />
-                      </div>
-                    </div>
-                  ))}
+          {/* RIGHT: Input form / questions */}
+          <div className={`flex-1 flex flex-col gap-4 ${hasCards ? "" : "max-w-md"}`}>
 
-                  <button
-                    onClick={() => router.push("/dashboard")}
-                    className="mt-4 w-full bg-text-primary text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
-                  >
-                    Continue to Dashboard →
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ─── Non-lookup phases: progressive form ──────── */}
-        {!isLookupPhase && (
-          <>
-            {/* Completed person cards */}
-            {people.map((person, i) => {
-              // Only show completed cards (have both name and phone)
-              if (!person.phone) return null;
-              return <PersonCard key={i} person={person} expanded={false} onToggle={() => {}} />;
-            })}
-
-            {/* Name bubble (after name entered, before card formed) */}
-            {phase !== "name" && people[0]?.name && !people[0]?.phone && (
-              <div className="inline-flex self-start">
-                <span className="bg-accent-purple text-white rounded-full px-6 py-3 text-base font-medium">
-                  {people[0].name}
-                </span>
-              </div>
-            )}
-
-            {/* Member name bubble (after member name entered, before member card formed) */}
-            {phase === "member_phone" && people.length > 1 && !people[people.length - 1]?.phone && (
-              <div className="inline-flex self-start">
-                <span className="bg-accent-purple text-white rounded-full px-6 py-3 text-base font-medium">
-                  {people[people.length - 1].name}
-                </span>
-              </div>
-            )}
-
-            {/* Current question */}
-            <div className="flex flex-col gap-4" onKeyDown={handleKeyDown}>
-              {phase === "name" && (
-                <>
-                  <h1
-                    className="text-3xl text-text-primary leading-tight"
-                    style={{ fontFamily: "var(--font-serif)" }}
-                  >
-                    What&rsquo;s your name?
-                  </h1>
+            {/* ── Self input phase ─────────────────────────── */}
+            {phase === "self_input" && (
+              <div className="flex flex-col gap-4" onKeyDown={handleSelfKeyDown}>
+                {/* Name field */}
+                {selfNameFrozen ? (
+                  <div className={FROZEN_CLASS}>{selfName}</div>
+                ) : (
                   <input
-                    ref={inputRef}
+                    ref={nameRef}
                     type="text"
                     autoFocus
                     placeholder="Your full name"
-                    value={currentInput}
-                    onChange={(e) => setCurrentInput(e.target.value)}
+                    value={selfName}
+                    onChange={(e) => setSelfName(e.target.value)}
                     className={INPUT_CLASS}
                   />
-                </>
-              )}
+                )}
 
-              {phase === "phone" && (
-                <>
-                  <h1
-                    className="text-3xl text-text-primary leading-tight"
-                    style={{ fontFamily: "var(--font-serif)" }}
-                  >
-                    What&rsquo;s your phone number?
-                  </h1>
+                {/* Phone field */}
+                {selfPhoneFrozen ? (
+                  <div className={FROZEN_CLASS}>{formatPhoneNumber(selfPhone)}</div>
+                ) : (
                   <input
-                    ref={inputRef}
+                    ref={phoneRef}
                     type="tel"
-                    autoFocus
                     placeholder="(555) 123-4567"
-                    value={currentInput}
-                    onChange={(e) => setCurrentInput(formatPhoneNumber(e.target.value))}
+                    value={selfPhone}
+                    onChange={(e) => setSelfPhone(formatPhoneNumber(e.target.value))}
                     className={INPUT_CLASS}
+                    disabled={!selfNameFrozen}
                   />
-                </>
-              )}
+                )}
 
-              {phase === "ask_protect" && (
-                <div className="flex flex-col gap-4 text-center">
-                  <h1
-                    className="text-3xl text-text-primary leading-tight"
-                    style={{ fontFamily: "var(--font-serif)" }}
-                  >
-                    Do you want to protect a family member?
-                  </h1>
-                  <p className="text-text-secondary text-sm">
-                    Don&rsquo;t worry. If you don&rsquo;t want to add them now,
-                    you can always do so later!
-                  </p>
-                  <div className="flex gap-3">
+                {/* Done button — visible when both frozen */}
+                {selfAllFrozen && (
+                  <div className="flex justify-end">
                     <button
-                      onClick={() => {
-                        setCurrentInput("");
-                        setCurrentRelationship("parent");
-                        setPhase("member_name");
-                      }}
-                      className="flex-1 bg-accent-purple text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
+                      onClick={submitSelf}
+                      className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity animate-in fade-in duration-300"
                     >
-                      Yes, add someone
-                    </button>
-                    <button
-                      onClick={() => startLookups()}
-                      className="flex-1 bg-card text-text-primary rounded-full py-4 text-base font-medium shadow-soft hover:bg-canvas transition-colors"
-                    >
-                      Skip for now
+                      Done
                     </button>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            )}
 
-              {phase === "member_name" && (
-                <>
-                  <h1
-                    className="text-3xl text-text-primary leading-tight"
-                    style={{ fontFamily: "var(--font-serif)" }}
+            {/* ── Ask protect phase ────────────────────────── */}
+            {phase === "ask_protect" && (
+              <div className="flex flex-col gap-4">
+                <h2
+                  className="text-2xl text-text-primary leading-tight"
+                  style={{ fontFamily: "var(--font-serif)" }}
+                >
+                  Do you want to protect a family member?
+                </h2>
+                <p className="text-text-secondary text-sm">
+                  Don&rsquo;t worry. If you don&rsquo;t want to add them now,
+                  you can always do so later!
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setPhase("member_input")}
+                    className="flex-1 bg-accent-purple text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
                   >
-                    What&rsquo;s their name?
-                  </h1>
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    autoFocus
-                    placeholder="Their full name"
-                    value={currentInput}
-                    onChange={(e) => setCurrentInput(e.target.value)}
-                    className={INPUT_CLASS}
-                  />
+                    Yes, add someone
+                  </button>
+                  <button
+                    onClick={startLookups}
+                    className="flex-1 bg-card text-text-primary rounded-full py-4 text-base font-medium shadow-soft hover:bg-canvas transition-colors"
+                  >
+                    Skip for now
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ── Member input phase ───────────────────────── */}
+            {phase === "member_input" && (
+              <div className="flex flex-col gap-4" onKeyDown={handleMemberKeyDown}>
+                {/* Relationship select */}
+                {memberRelFrozen ? (
+                  <div className={FROZEN_CLASS}>
+                    {RELATIONSHIP_OPTIONS.find((o) => o.value === memberRel)?.label}
+                  </div>
+                ) : (
                   <select
-                    value={currentRelationship}
-                    onChange={(e) => setCurrentRelationship(e.target.value as Relationship)}
+                    ref={memberRelRef}
+                    value={memberRel}
+                    onChange={(e) => setMemberRel(e.target.value as Relationship)}
                     className={`${INPUT_CLASS} appearance-none cursor-pointer`}
                   >
+                    <option value="" disabled>
+                      Relationship
+                    </option>
                     {RELATIONSHIP_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
                       </option>
                     ))}
                   </select>
-                </>
-              )}
+                )}
 
-              {phase === "member_phone" && (
-                <>
-                  <h1
-                    className="text-3xl text-text-primary leading-tight"
-                    style={{ fontFamily: "var(--font-serif)" }}
-                  >
-                    What&rsquo;s their phone number?
-                  </h1>
+                {/* Name field */}
+                {memberNameFrozen ? (
+                  <div className={FROZEN_CLASS}>{memberName}</div>
+                ) : (
                   <input
-                    ref={inputRef}
-                    type="tel"
-                    autoFocus
-                    placeholder="(555) 123-4567"
-                    value={currentInput}
-                    onChange={(e) => setCurrentInput(formatPhoneNumber(e.target.value))}
+                    ref={memberNameRef}
+                    type="text"
+                    placeholder="Their full name"
+                    value={memberName}
+                    onChange={(e) => setMemberName(e.target.value)}
                     className={INPUT_CLASS}
+                    disabled={!memberRelFrozen}
                   />
-                </>
-              )}
+                )}
 
-              {phase === "ask_another" && (
-                <div className="flex flex-col gap-4 text-center">
-                  <h1
-                    className="text-3xl text-text-primary leading-tight"
-                    style={{ fontFamily: "var(--font-serif)" }}
-                  >
-                    Add another person?
-                  </h1>
-                  <div className="flex gap-3">
+                {/* Phone field */}
+                {memberPhoneFrozen ? (
+                  <div className={FROZEN_CLASS}>{formatPhoneNumber(memberPhone)}</div>
+                ) : (
+                  <input
+                    ref={memberPhoneRef}
+                    type="tel"
+                    placeholder="(555) 123-4567"
+                    value={memberPhone}
+                    onChange={(e) => setMemberPhone(formatPhoneNumber(e.target.value))}
+                    className={INPUT_CLASS}
+                    disabled={!memberNameFrozen}
+                  />
+                )}
+
+                {/* Done / Continue button */}
+                {memberAllFrozen ? (
+                  <div className="flex justify-end">
                     <button
-                      onClick={() => {
-                        setCurrentInput("");
-                        setCurrentRelationship("parent");
-                        setPhase("member_name");
-                      }}
-                      className="flex-1 bg-accent-purple text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
-                    >
-                      Yes, add another
-                    </button>
-                    <button
-                      onClick={() => startLookups()}
-                      className="flex-1 bg-card text-text-primary rounded-full py-4 text-base font-medium shadow-soft hover:bg-canvas transition-colors"
+                      onClick={submitMember}
+                      className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity animate-in fade-in duration-300"
                     >
                       Done
                     </button>
                   </div>
-                </div>
-              )}
-            </div>
-
-            {/* Continue button (for text input phases) */}
-            {(phase === "name" || phase === "phone" || phase === "member_name" || phase === "member_phone") && (
-              <div className="flex justify-end">
-                <button
-                  onClick={handleContinue}
-                  disabled={!canContinue}
-                  className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
-                >
-                  Continue
-                </button>
+                ) : (
+                  <div className="flex justify-end">
+                    <button
+                      onClick={() => {
+                        if (!memberRelFrozen) freezeMemberRel();
+                        else if (!memberNameFrozen && memberName.trim()) freezeMemberName();
+                        else if (!memberPhoneFrozen && stripPhone(memberPhone).length === 10) freezeMemberPhone();
+                      }}
+                      disabled={
+                        (!memberRelFrozen && false) ||
+                        (memberRelFrozen && !memberNameFrozen && memberName.trim().length === 0) ||
+                        (memberNameFrozen && !memberPhoneFrozen && stripPhone(memberPhone).length !== 10)
+                      }
+                      className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+                    >
+                      Continue
+                    </button>
+                  </div>
+                )}
               </div>
             )}
-          </>
-        )}
+
+            {/* ── Ask another phase ────────────────────────── */}
+            {phase === "ask_another" && (
+              <div className="flex flex-col gap-4">
+                <h2
+                  className="text-2xl text-text-primary leading-tight"
+                  style={{ fontFamily: "var(--font-serif)" }}
+                >
+                  Add another person?
+                </h2>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setPhase("member_input")}
+                    className="flex-1 bg-accent-purple text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
+                  >
+                    Yes, add another
+                  </button>
+                  <button
+                    onClick={startLookups}
+                    className="flex-1 bg-card text-text-primary rounded-full py-4 text-base font-medium shadow-soft hover:bg-canvas transition-colors"
+                  >
+                    Done, look me up
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ── Lookup phase ─────────────────────────────── */}
+            {isLookupPhase && (
+              <div className="flex flex-col items-center gap-6 py-8">
+                {!allLookupsDone ? (
+                  <>
+                    <BreathingOrb intensity="gentle" size={80} />
+                    <p
+                      className="text-lg text-text-primary text-center"
+                      style={{ fontFamily: "var(--font-serif)" }}
+                    >
+                      Now looking up publicly available information scammers may
+                      use...
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p
+                      className="text-lg text-text-primary text-center"
+                      style={{ fontFamily: "var(--font-serif)" }}
+                    >
+                      Scan complete. Click any person to see details.
+                    </p>
+                    <button
+                      onClick={() => router.push("/dashboard")}
+                      className="w-full bg-text-primary text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
+                    >
+                      Continue to Dashboard →
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Error */}
         {error && (
-          <p className="text-red-500 text-sm text-center">{error}</p>
+          <p className="text-red-500 text-sm text-center mt-4">{error}</p>
         )}
       </div>
     </div>
