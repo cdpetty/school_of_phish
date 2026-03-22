@@ -17,7 +17,9 @@ export const env = {
     serviceRoleKey: required("SUPABASE_SERVICE_ROLE_KEY"),
   },
   enformion: {
-    apiKey: required("ENFORMION_API_KEY"),
+    apiKeyName: optional("ENFORMION_API_KEY_NAME"),
+    accessProfileName: optional("ENFORMION_ACCESS_PROFILE_NAME"),
+    accessProfilePassword: optional("ENFORMION_ACCESS_PROFILE_PASSWORD"),
   },
   openai: {
     apiKey: required("OPENAI_API_KEY"),

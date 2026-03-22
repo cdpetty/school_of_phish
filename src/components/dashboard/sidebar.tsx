@@ -34,7 +34,7 @@ export function Sidebar({
       {/* Header */}
       <div className="p-8 pb-6">
         <h2 className="font-serif text-2xl text-text-primary">
-          Family Network
+          School of Phish
         </h2>
       </div>
 
@@ -79,11 +79,30 @@ export function Sidebar({
               </li>
             );
           })}
+
+          {/* Add member button — right below the member list */}
+          <li>
+            <button className="w-full flex items-center gap-6 px-6 py-4 rounded-[16px] border border-dashed border-text-secondary/30 text-left transition-all duration-200 hover:border-accent-purple group">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border border-dashed border-text-secondary/30 group-hover:border-accent-purple transition-colors">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="text-text-secondary group-hover:text-accent-purple transition-colors">
+                  <path
+                    d="M7 1v12M1 7h12"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+              <p className="text-sm text-text-secondary group-hover:text-accent-purple transition-colors">
+                Protect another friend or family member
+              </p>
+            </button>
+          </li>
         </ul>
       </nav>
 
       {/* Bottom section */}
-      <div className="p-4 flex flex-col gap-4 border-t border-text-secondary/10">
+      <div className="p-4 border-t border-text-secondary/10">
         {/* Monitoring indicator */}
         <div className="flex items-center gap-2 px-6 py-2">
           <svg
@@ -106,19 +125,6 @@ export function Sidebar({
             Monitoring Active
           </span>
         </div>
-
-        {/* Add member button */}
-        <button className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-full border border-dashed border-text-secondary/30 text-text-secondary text-sm hover:border-accent-purple hover:text-accent-purple transition-colors">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <path
-              d="M7 1v12M1 7h12"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-          </svg>
-          Add member
-        </button>
       </div>
     </aside>
   );

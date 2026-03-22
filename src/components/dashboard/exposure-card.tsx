@@ -7,82 +7,95 @@ interface ExposureCardProps {
   exposureReport: ExposureReport | null;
 }
 
-// Data fields we look for in raw Enformion data
-const DISPLAY_FIELDS: { key: string; label: string; warning?: boolean }[] = [
-  { key: "full_name", label: "Full Name" },
-  { key: "address", label: "Home Address" },
-  { key: "phone", label: "Phone Number" },
-  { key: "email", label: "Email Address" },
-  { key: "date_of_birth", label: "Date of Birth" },
-  { key: "employer", label: "Employer" },
-  { key: "relatives", label: "Known Relatives", warning: true },
-  { key: "associates", label: "Known Associates", warning: true },
-];
+function formatArray(arr: unknown[], displayKey: string, limit?: number): string {
+  if (!Array.isArray(arr) || arr.length === 0) return "";
+  const items = arr
+    .map((item) => {
+      if (typeof item === "string") return item;
+      if (typeof item === "object" && item !== null) {
+        const obj = item as Record<string, unknown>;
+        return (obj[displayKey] || obj.name || obj.fullAddress || obj.phone || obj.email || "") as string;
+      }
+      return String(item);
+    })
+    .filter(Boolean);
+
+  if (limit && items.length > limit) {
+    return items.slice(0, limit).join(", ") + ` (+${items.length - limit} more)`;
+  }
+  return items.join(", ");
+}
 
 export function ExposureCard({ member, exposureReport }: ExposureCardProps) {
-  if (!member) {
-    return null;
-  }
+  if (!member) return null;
 
-  const rawData = (exposureReport?.raw_data ?? {}) as Record<string, unknown>;
+  const raw = (exposureReport?.raw_data ?? {}) as Record<string, unknown>;
+  const hasData = Object.keys(raw).length > 0;
+
+  const name = (raw.name as string) || member.full_name;
+  const age = raw.age as number | undefined;
+  const phones = formatArray(raw.phones as unknown[] || [], "phone");
+  const addresses = formatArray(raw.addresses as unknown[] || [], "fullAddress");
+  const emails = formatArray(raw.emails as unknown[] || [], "email");
+  const relatives = formatArray(raw.relatives as unknown[] || [], "name", 6);
+  const associates = formatArray(raw.associates as unknown[] || [], "name", 6);
+  const workplace = formatArray(raw.workplace as unknown[] || [], "company");
+
+  const fields = [
+    { label: "Full Name", value: name },
+    age ? { label: "Age", value: String(age) } : null,
+    phones ? { label: "Associated Phone Numbers", value: phones } : null,
+    addresses ? { label: "Associated Addresses", value: addresses } : null,
+    emails ? { label: "Email Addresses", value: emails } : null,
+    workplace ? { label: "Employer", value: workplace } : null,
+    relatives ? { label: "Known Relatives", value: relatives, warning: true } : null,
+    associates ? { label: "Known Associates", value: associates, warning: true } : null,
+  ].filter(Boolean) as Array<{ label: string; value: string; warning?: boolean }>;
 
   return (
     <div className="bg-card rounded-[28px] shadow-soft p-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="font-serif text-xl text-text-primary">
+        <h2
+          className="text-xl text-text-primary"
+          style={{ fontFamily: "var(--font-serif)" }}
+        >
           Publicly Available Data
         </h2>
-        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent-purple/10 text-accent-purple text-xs font-medium">
+        <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent-purple/10 text-accent-purple text-xs font-semibold uppercase tracking-wider">
           <span className="w-1.5 h-1.5 rounded-full bg-accent-purple" />
           High Visibility
         </span>
       </div>
 
-      {/* Data grid */}
-      {Object.keys(rawData).length > 0 ? (
+      {hasData ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {DISPLAY_FIELDS.map((field) => {
-            const value = rawData[field.key];
-            if (value === undefined && !field.warning) return null;
-
-            const displayValue =
-              value === undefined || value === null
-                ? "Not found"
-                : Array.isArray(value)
-                  ? value.join(", ")
-                  : String(value);
-
-            return (
-              <div key={field.key}>
-                <p className="text-xs uppercase tracking-wider text-text-secondary mb-2">
-                  {field.label}
+          {fields.map((field) => (
+            <div key={field.label}>
+              <p className="text-xs uppercase tracking-wider text-text-secondary font-medium mb-1">
+                {field.label}
+              </p>
+              <p
+                className={`text-sm ${
+                  field.warning
+                    ? "text-accent-purple font-medium"
+                    : "text-text-primary"
+                }`}
+              >
+                {field.value}
+              </p>
+              {field.warning && (
+                <p className="text-xs text-accent-purple/70 mt-1">
+                  Scammers use this to build trust
                 </p>
-                <p
-                  className={`text-sm font-medium ${
-                    field.warning && value
-                      ? "text-accent-purple"
-                      : "text-text-primary"
-                  }`}
-                >
-                  {displayValue}
-                </p>
-                {field.warning && !!value && (
-                  <p className="text-xs text-accent-purple/70 mt-2">
-                    Scammers can use this to build trust
-                  </p>
-                )}
-              </div>
-            );
-          })}
+              )}
+            </div>
+          ))}
         </div>
       ) : (
         <div className="text-center py-8">
           <p className="text-text-secondary text-sm">
             No exposure data available for {member.full_name} yet.
-          </p>
-          <p className="text-text-secondary/70 text-xs mt-2">
-            Data will appear once a scan has been completed.
           </p>
         </div>
       )}

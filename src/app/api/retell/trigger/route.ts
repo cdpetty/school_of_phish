@@ -3,6 +3,13 @@ import { createClient } from "@supabase/supabase-js";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createCall } from "@/lib/retell";
 
+function formatE164(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("1") && digits.length === 11) return `+${digits}`;
+  if (digits.length === 10) return `+1${digits}`;
+  return `+${digits}`;
+}
+
 function getSupabaseAdmin() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -30,7 +37,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { familyMemberId } = await request.json();
+    const body = await request.json();
+    const familyMemberId = body.familyMemberId || body.family_member_id;
 
     if (!familyMemberId) {
       return NextResponse.json(
@@ -86,7 +94,7 @@ export async function POST(request: NextRequest) {
     try {
       const retellCall = await createCall({
         fromNumber: process.env.RETELL_FROM_NUMBER || process.env.TWILIO_PHONE_NUMBER!,
-        toNumber: member.phone,
+        toNumber: formatE164(member.phone),
         metadata: {
           callId: callRecord.id,
           familyMemberId,

@@ -1,13 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import type { Call } from "@/components/dashboard/dashboard-shell";
 
 interface CallHistoryProps {
   calls: Call[];
   selectedCallId: string | null;
   onSelectCall: (id: string) => void;
-  selectedMemberId: string;
 }
 
 function formatDate(dateStr: string): string {
@@ -58,35 +56,19 @@ export function CallHistory({
   calls,
   selectedCallId,
   onSelectCall,
-  selectedMemberId,
 }: CallHistoryProps) {
-  const [triggering, setTriggering] = useState(false);
-
-  async function handleCallNow() {
-    setTriggering(true);
-    try {
-      await fetch("/api/retell/trigger", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ family_member_id: selectedMemberId }),
-      });
-    } catch {
-      // Silently handle - the call status will update via realtime
-    } finally {
-      setTriggering(false);
-    }
-  }
-
   return (
-    <div className="bg-card rounded-[28px] shadow-soft p-8 flex flex-col">
-      <h3 className="font-serif text-lg text-text-primary mb-6">
+    <div className="bg-card rounded-[28px] shadow-soft p-8 flex flex-col overflow-hidden">
+      <h3
+        className="text-lg text-text-primary mb-6"
+        style={{ fontFamily: "var(--font-serif)" }}
+      >
         Call History
       </h3>
 
-      {/* Call list */}
-      <div className="flex-1 overflow-y-auto -mx-sm">
+      <div className="flex-1 overflow-y-auto">
         {calls.length > 0 ? (
-          <ul className="flex flex-col gap-2 px-4">
+          <ul className="flex flex-col gap-2">
             {calls.map((call) => {
               const isSelected = call.id === selectedCallId;
               return (
@@ -121,17 +103,6 @@ export function CallHistory({
             <p className="text-sm text-text-secondary">No calls yet</p>
           </div>
         )}
-      </div>
-
-      {/* Call Now button */}
-      <div className="mt-6 pt-6 border-t border-text-secondary/10">
-        <button
-          onClick={handleCallNow}
-          disabled={triggering}
-          className="w-full bg-text-primary text-text-on-dark rounded-full py-4 px-6 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {triggering ? "Initiating..." : "Call Now"}
-        </button>
       </div>
     </div>
   );

@@ -24,12 +24,15 @@ export default async function DashboardPage() {
     redirect("/onboarding");
   }
 
-  // Fetch family owned by this user
-  const { data: family } = await supabase
+  // Fetch family owned by this user (take the most recent one)
+  const { data: families } = await supabase
     .from("families")
     .select("*")
     .eq("owner_id", user.id)
-    .single();
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  const family = families?.[0] ?? null;
 
   if (!family) {
     redirect("/onboarding");

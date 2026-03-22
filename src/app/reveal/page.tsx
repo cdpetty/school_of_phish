@@ -5,22 +5,106 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { BreathingOrb } from "@/components/breathing-orb";
 
-interface ExposureItem {
-  label: string;
-  value: string;
-  isWarning?: boolean;
+interface ExposureReport {
+  id: string;
+  family_member_id: string;
+  raw_data: {
+    name?: string;
+    addresses?: Array<{ fullAddress: string; isCurrent?: boolean }>;
+    phones?: Array<{ phone: string; type?: string }>;
+    emails?: Array<{ email: string }>;
+    relatives?: Array<{ name: string; relationship?: string }>;
+    associates?: Array<{ name: string }>;
+    workplace?: Array<{ company: string; title?: string }>;
+    age?: number;
+    dateOfBirth?: string;
+    gender?: string;
+  };
 }
 
-interface ExposureReport {
-  family_member_id: string;
-  items: ExposureItem[];
-  risk_level: string;
+interface DisplayItem {
+  label: string;
+  value: string;
+  isWarning: boolean;
+  note?: string;
+}
+
+function buildDisplayItems(raw: ExposureReport["raw_data"]): DisplayItem[] {
+  const items: DisplayItem[] = [];
+
+  if (raw.addresses?.length) {
+    const current = raw.addresses.find((a) => a.isCurrent) || raw.addresses[0];
+    items.push({
+      label: "Home Address",
+      value: current.fullAddress,
+      isWarning: false,
+      note: "Scammers use this to sound legitimate: \"I'm calling about your property...\"",
+    });
+    if (raw.addresses.length > 1) {
+      items.push({
+        label: "Previous Addresses",
+        value: `${raw.addresses.length - 1} additional address${raw.addresses.length > 2 ? "es" : ""} found`,
+        isWarning: false,
+      });
+    }
+  }
+
+  if (raw.phones?.length) {
+    items.push({
+      label: "Phone Numbers",
+      value: raw.phones.map((p) => p.phone).join(", "),
+      isWarning: false,
+      note: `Found in ${raw.phones.length} database${raw.phones.length > 1 ? "s" : ""}. This is how robocallers reach you directly.`,
+    });
+  }
+
+  if (raw.emails?.length) {
+    items.push({
+      label: "Email Addresses",
+      value: raw.emails.map((e) => e.email).join(", "),
+      isWarning: false,
+    });
+  }
+
+  if (raw.relatives?.length) {
+    const relativeNames = raw.relatives.slice(0, 5).map((r) => r.name).join(", ");
+    const extra = raw.relatives.length > 5 ? ` (+${raw.relatives.length - 5} more)` : "";
+    items.push({
+      label: "Known Relatives",
+      value: relativeNames + extra,
+      isWarning: true,
+      note: "Scammers impersonate relatives: \"Hi, it's [name] — I need help with something urgent.\"",
+    });
+  }
+
+  if (raw.associates?.length) {
+    items.push({
+      label: "Known Associates",
+      value: raw.associates.slice(0, 5).map((a) => a.name).join(", "),
+      isWarning: true,
+    });
+  }
+
+  if (raw.workplace?.length) {
+    items.push({
+      label: "Employer",
+      value: raw.workplace.map((w) => w.title ? `${w.title} at ${w.company}` : w.company).join(", "),
+      isWarning: false,
+    });
+  }
+
+  if (raw.age) {
+    items.push({ label: "Age", value: String(raw.age), isWarning: false });
+  }
+
+  return items;
 }
 
 export default function RevealPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [report, setReport] = useState<ExposureReport | null>(null);
+  const [displayItems, setDisplayItems] = useState<DisplayItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,14 +121,14 @@ export default function RevealPage() {
         }
 
         // Get the user's own family member record
-        const { data: member, error: memberError } = await supabase
+        const { data: member } = await supabase
           .from("family_members")
           .select("id")
           .eq("profile_id", user.id)
           .eq("relationship", "self")
           .single();
 
-        if (memberError || !member) {
+        if (!member) {
           router.push("/onboarding");
           return;
         }
@@ -54,10 +138,13 @@ export default function RevealPage() {
           .from("exposure_reports")
           .select("*")
           .eq("family_member_id", member.id)
+          .order("fetched_at", { ascending: false })
+          .limit(1)
           .single();
 
         if (existingReport) {
           setReport(existingReport as ExposureReport);
+          setDisplayItems(buildDisplayItems((existingReport as ExposureReport).raw_data));
           setLoading(false);
           return;
         }
@@ -73,8 +160,9 @@ export default function RevealPage() {
           throw new Error("Failed to fetch exposure data");
         }
 
-        const data = await res.json();
-        setReport(data as ExposureReport);
+        const data = (await res.json()) as ExposureReport;
+        setReport(data);
+        setDisplayItems(buildDisplayItems(data.raw_data));
       } catch (err: unknown) {
         const message =
           err instanceof Error ? err.message : "Something went wrong";
@@ -91,12 +179,13 @@ export default function RevealPage() {
     return (
       <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center gap-8 p-6">
         <BreathingOrb intensity="gentle" size={140} />
-        <p className="font-serif text-2xl text-text-primary animate-pulse">
+        <p
+          className="text-3xl text-text-primary animate-pulse"
+          style={{ fontFamily: "var(--font-serif)" }}
+        >
           Scanning public records...
         </p>
-        <p className="text-text-secondary text-sm">
-          This may take a moment
-        </p>
+        <p className="text-text-secondary text-sm">This may take a moment</p>
       </div>
     );
   }
@@ -104,7 +193,10 @@ export default function RevealPage() {
   if (error) {
     return (
       <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center gap-6 p-6">
-        <p className="font-serif text-2xl text-text-primary">
+        <p
+          className="text-3xl text-text-primary"
+          style={{ fontFamily: "var(--font-serif)" }}
+        >
           Something went wrong
         </p>
         <p className="text-text-secondary text-sm">{error}</p>
@@ -118,34 +210,64 @@ export default function RevealPage() {
     );
   }
 
-  if (!report) {
-    return null;
+  if (!report || displayItems.length === 0) {
+    return (
+      <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center gap-6 p-6">
+        <p
+          className="text-3xl text-text-primary"
+          style={{ fontFamily: "var(--font-serif)" }}
+        >
+          Good news
+        </p>
+        <p className="text-text-secondary">
+          We didn&rsquo;t find much publicly available data about you.
+        </p>
+        <button
+          onClick={() => router.push("/dashboard")}
+          className="bg-accent-purple text-text-on-dark rounded-full px-8 py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
+        >
+          Continue to your dashboard
+        </button>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-dvh bg-canvas flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-lg flex flex-col gap-8">
+      <div className="w-full max-w-2xl flex flex-col gap-8">
         {/* Header */}
         <div className="text-center flex flex-col gap-2">
-          <h1 className="font-serif text-4xl text-text-primary leading-tight">
-            Your digital footprint
+          <h1
+            className="text-4xl text-text-primary leading-tight md:text-5xl"
+            style={{ fontFamily: "var(--font-serif)" }}
+          >
+            Here is what we found{" "}
+            <span className="italic text-text-secondary">about you.</span>
           </h1>
           <p className="text-text-secondary">
-            Here&rsquo;s what we found in public records
+            This is what a scammer could use to impersonate someone you trust.
           </p>
         </div>
 
         {/* Exposure card */}
-        <div className="relative w-full bg-card rounded-[28px] shadow-soft p-8 flex flex-col gap-6">
+        <div className="relative w-full bg-card rounded-[28px] shadow-soft p-8 flex flex-col gap-1">
           {/* Badge */}
-          <span className="absolute top-md right-md bg-accent-purple/10 text-accent-purple text-xs font-semibold uppercase tracking-wider rounded-full px-4 py-1">
-            High Visibility
-          </span>
+          <div className="flex items-center justify-between mb-4">
+            <h2
+              className="text-xl text-text-primary"
+              style={{ fontFamily: "var(--font-serif)" }}
+            >
+              Publicly Available Data
+            </h2>
+            <span className="bg-accent-purple/10 text-accent-purple text-xs font-semibold uppercase tracking-wider rounded-full px-4 py-1">
+              {displayItems.length} data points
+            </span>
+          </div>
 
           {/* Data items */}
-          <div className="flex flex-col gap-6 pt-4">
-            {report.items.map((item, i) => (
-              <div key={i} className="flex flex-col gap-1">
+          <div className="flex flex-col divide-y divide-black/5">
+            {displayItems.map((item, i) => (
+              <div key={i} className="flex flex-col gap-1 py-4">
                 <span className="text-xs uppercase tracking-wider text-text-secondary font-medium">
                   {item.label}
                 </span>
@@ -158,6 +280,11 @@ export default function RevealPage() {
                 >
                   {item.value}
                 </span>
+                {item.note && (
+                  <span className="text-xs text-text-secondary/70 mt-1">
+                    {item.note}
+                  </span>
+                )}
               </div>
             ))}
           </div>
@@ -166,7 +293,7 @@ export default function RevealPage() {
         {/* CTA */}
         <button
           onClick={() => router.push("/dashboard")}
-          className="w-full bg-accent-purple text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
+          className="w-full bg-text-primary text-text-on-dark rounded-full py-4 text-base font-medium shadow-soft hover:opacity-90 transition-opacity"
         >
           Continue to your dashboard
         </button>

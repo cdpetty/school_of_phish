@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 interface TranscriptMessage {
@@ -16,20 +16,15 @@ interface LiveTranscriptProps {
   callId: string;
 }
 
-// Patterns that match sensitive data like names, addresses, phone numbers, SSNs
+// Patterns that match sensitive data
 const SENSITIVE_PATTERNS = [
-  // Phone numbers
   /\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/g,
-  // SSN-like
   /\d{3}-\d{2}-\d{4}/g,
-  // Street addresses (number + street name)
   /\d+\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\s+(?:St|Ave|Blvd|Dr|Rd|Ln|Way|Ct|Pl)\b/gi,
-  // Email addresses
   /[\w.-]+@[\w.-]+\.\w+/g,
 ];
 
 function highlightSensitiveData(text: string): React.ReactNode[] {
-  // Collect all matches with their positions
   const matches: { start: number; end: number }[] = [];
 
   for (const pattern of SENSITIVE_PATTERNS) {
@@ -40,11 +35,8 @@ function highlightSensitiveData(text: string): React.ReactNode[] {
     }
   }
 
-  if (matches.length === 0) {
-    return [text];
-  }
+  if (matches.length === 0) return [text];
 
-  // Sort by start position and merge overlapping ranges
   matches.sort((a, b) => a.start - b.start);
   const merged: { start: number; end: number }[] = [matches[0]];
   for (let i = 1; i < matches.length; i++) {
@@ -56,14 +48,11 @@ function highlightSensitiveData(text: string): React.ReactNode[] {
     }
   }
 
-  // Build highlighted fragments
   const parts: React.ReactNode[] = [];
   let cursor = 0;
   for (let i = 0; i < merged.length; i++) {
     const { start, end } = merged[i];
-    if (cursor < start) {
-      parts.push(text.slice(cursor, start));
-    }
+    if (cursor < start) parts.push(text.slice(cursor, start));
     parts.push(
       <span key={i} className="text-accent-purple font-medium">
         {text.slice(start, end)}
@@ -71,20 +60,17 @@ function highlightSensitiveData(text: string): React.ReactNode[] {
     );
     cursor = end;
   }
-  if (cursor < text.length) {
-    parts.push(text.slice(cursor));
-  }
-
+  if (cursor < text.length) parts.push(text.slice(cursor));
   return parts;
 }
 
 export function LiveTranscript({ callId }: LiveTranscriptProps) {
   const [messages, setMessages] = useState<TranscriptMessage[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const supabase = createClient();
 
-    // Fetch existing messages
     async function fetchMessages() {
       const { data } = await supabase
         .from("transcript_messages")
@@ -92,14 +78,11 @@ export function LiveTranscript({ callId }: LiveTranscriptProps) {
         .eq("call_id", callId)
         .order("timestamp_ms", { ascending: true });
 
-      if (data) {
-        setMessages(data);
-      }
+      if (data) setMessages(data);
     }
 
     fetchMessages();
 
-    // Subscribe to new messages via Realtime
     const channel = supabase
       .channel(`transcript-${callId}`)
       .on(
@@ -113,7 +96,6 @@ export function LiveTranscript({ callId }: LiveTranscriptProps) {
         (payload) => {
           const newMessage = payload.new as TranscriptMessage;
           setMessages((prev) => {
-            // Avoid duplicates
             if (prev.some((m) => m.id === newMessage.id)) return prev;
             return [...prev, newMessage].sort(
               (a, b) => a.timestamp_ms - b.timestamp_ms
@@ -128,6 +110,13 @@ export function LiveTranscript({ callId }: LiveTranscriptProps) {
     };
   }, [callId]);
 
+  // Auto-scroll to bottom on new messages
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
   if (messages.length === 0) {
     return (
       <div className="flex items-center justify-center py-8">
@@ -139,17 +128,36 @@ export function LiveTranscript({ callId }: LiveTranscriptProps) {
   }
 
   return (
-    <div aria-live="polite" aria-atomic={false} className="flex flex-col gap-6">
-      {messages.map((msg) => (
-        <div key={msg.id}>
-          <p className="text-xs uppercase tracking-wider text-text-secondary mb-2">
-            {msg.speaker}
-          </p>
-          <p className="font-serif text-lg text-text-primary leading-relaxed">
-            {highlightSensitiveData(msg.content)}
-          </p>
-        </div>
-      ))}
+    <div
+      ref={scrollRef}
+      aria-live="polite"
+      aria-atomic={false}
+      className="flex flex-col gap-3 overflow-y-auto"
+    >
+      {messages.map((msg) => {
+        const isAgent = msg.speaker === "agent";
+        return (
+          <div
+            key={msg.id}
+            className={`flex ${isAgent ? "justify-start" : "justify-end"}`}
+          >
+            <div
+              className={`max-w-[80%] rounded-2xl px-4 py-3 ${
+                isAgent
+                  ? "bg-canvas text-text-primary rounded-bl-sm"
+                  : "bg-accent-purple text-white rounded-br-sm"
+              }`}
+            >
+              <p className="text-xs font-medium mb-1 opacity-60">
+                {isAgent ? "Scam Caller" : "Participant"}
+              </p>
+              <p className="text-sm leading-relaxed">
+                {highlightSensitiveData(msg.content)}
+              </p>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -94,9 +94,9 @@ export function DashboardShell({
       />
 
       {/* Main content */}
-      <main className="flex-1 overflow-y-auto p-12">
+      <main className="flex-1 flex flex-col overflow-hidden p-12">
         {/* Greeting header */}
-        <div className="mb-8">
+        <div className="mb-8 shrink-0">
           <h1 className="font-serif text-4xl text-text-primary">
             Hello {firstName},
           </h1>
@@ -106,24 +106,24 @@ export function DashboardShell({
         </div>
 
         {/* Exposure card (full width) */}
-        <div className="mb-8">
+        <div className="mb-8 shrink-0">
           <ExposureCard
             member={selectedMember ?? null}
             exposureReport={memberExposure ?? null}
           />
         </div>
 
-        {/* Two-column bottom */}
-        <div className="grid grid-cols-2 gap-8">
+        {/* Two-column bottom — fills remaining space */}
+        <div className="grid grid-cols-2 gap-8 min-h-0 flex-1">
           <CallHistory
             calls={memberCalls}
             selectedCallId={selectedCallId}
             onSelectCall={setSelectedCallId}
-            selectedMemberId={selectedMemberId}
           />
           <CallPanel
             selectedCall={selectedCall}
             selectedMember={selectedMember ?? null}
+            onCallStarted={(callId) => setSelectedCallId(callId)}
           />
         </div>
       </main>

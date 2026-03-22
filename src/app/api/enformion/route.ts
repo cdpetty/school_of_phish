@@ -11,7 +11,8 @@ function getSupabaseAdmin() {
 
 export async function POST(request: NextRequest) {
   try {
-    const { familyMemberId } = await request.json();
+    const body = await request.json();
+    const familyMemberId = body.familyMemberId || body.family_member_id;
 
     if (!familyMemberId) {
       return NextResponse.json(
@@ -52,8 +53,6 @@ export async function POST(request: NextRequest) {
     const enformionData = await lookupPerson({
       fullName: member.full_name,
       phone: member.phone,
-      city: member.city,
-      state: member.state,
     });
 
     if (!enformionData) {
@@ -68,7 +67,7 @@ export async function POST(request: NextRequest) {
       .from("exposure_reports")
       .insert({
         family_member_id: familyMemberId,
-        report_data: enformionData,
+        raw_data: enformionData,
         expires_at: new Date(
           Date.now() + 30 * 24 * 60 * 60 * 1000
         ).toISOString(), // 30 days

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { BreathingOrb } from "@/components/breathing-orb";
 import { LiveTranscript } from "@/components/dashboard/live-transcript";
 import { AudioControls } from "@/components/dashboard/audio-controls";
@@ -8,6 +9,7 @@ import type { Call, FamilyMember } from "@/components/dashboard/dashboard-shell"
 interface CallPanelProps {
   selectedCall: Call | null;
   selectedMember: FamilyMember | null;
+  onCallStarted?: (callId: string) => void;
 }
 
 function formatDuration(seconds: number | null): string {
@@ -39,38 +41,102 @@ function OutcomeBadge({ outcome }: { outcome: Call["outcome"] }) {
   );
 }
 
-// Ready state - no call selected
-function ReadyState() {
+// Ready state — no call selected, show CTA
+function ReadyState({
+  memberId,
+  memberName,
+  onCallStarted,
+}: {
+  memberId: string;
+  memberName: string;
+  onCallStarted?: (callId: string) => void;
+}) {
+  const [triggering, setTriggering] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleCallNow() {
+    setTriggering(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/retell/trigger", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ family_member_id: memberId }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Failed to start call");
+        return;
+      }
+
+      if (data.callId && onCallStarted) {
+        onCallStarted(data.callId);
+      }
+    } catch {
+      setError("Failed to start call");
+    } finally {
+      setTriggering(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col items-center justify-center h-full gap-8">
+    <div className="flex flex-col items-center justify-center h-full gap-6">
       <BreathingOrb intensity="gentle" size={120} />
-      <p className="font-serif text-lg text-text-secondary text-center max-w-[240px]">
-        Start your first practice scammer call
-      </p>
+      <div className="text-center">
+        <p
+          className="text-lg text-text-secondary max-w-[280px] mb-2"
+          style={{ fontFamily: "var(--font-serif)" }}
+        >
+          Practice a scam call with {memberName}
+        </p>
+        <p className="text-xs text-text-secondary/60">
+          A realistic AI caller will phone them to test their awareness
+        </p>
+      </div>
+
+      <button
+        onClick={handleCallNow}
+        disabled={triggering}
+        className="bg-text-primary text-text-on-dark rounded-full py-4 px-8 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {triggering ? "Connecting..." : "Start Practice Call"}
+      </button>
+
+      {error && (
+        <p className="text-xs text-red-500 text-center">{error}</p>
+      )}
     </div>
   );
 }
 
-// Live state - call is in progress
+// Live state — call is in progress
 function LiveState({ call }: { call: Call }) {
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-center py-6">
-        <BreathingOrb intensity="intense" size={80} />
+      <div className="flex items-center gap-3 mb-4">
+        <span className="relative flex h-2.5 w-2.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500" />
+        </span>
+        <span className="text-xs font-medium text-text-secondary uppercase tracking-wider">
+          Live Call
+        </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4">
+      <div className="flex-1 overflow-y-auto">
         <LiveTranscript callId={call.id} />
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <AudioControls />
       </div>
     </div>
   );
 }
 
-// Review state - completed call
+// Review state — completed call
 function ReviewState({ call }: { call: Call }) {
   const infoDivulged = Array.isArray(call.info_divulged)
     ? call.info_divulged
@@ -79,21 +145,21 @@ function ReviewState({ call }: { call: Call }) {
   return (
     <div className="flex flex-col h-full">
       {/* Call summary header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-4">
         <OutcomeBadge outcome={call.outcome} />
         <span className="text-xs text-text-secondary">
           {formatDuration(call.duration_seconds)}
         </span>
       </div>
 
-      {/* Transcript */}
-      <div className="flex-1 overflow-y-auto mb-6">
+      {/* Transcript as chat bubbles */}
+      <div className="flex-1 overflow-y-auto mb-4">
         <LiveTranscript callId={call.id} />
       </div>
 
       {/* Info divulged */}
       {infoDivulged.length > 0 && (
-        <div className="border-t border-text-secondary/10 pt-6">
+        <div className="border-t border-text-secondary/10 pt-4">
           <p className="text-xs uppercase tracking-wider text-text-secondary mb-2">
             Information Divulged
           </p>
@@ -101,7 +167,7 @@ function ReviewState({ call }: { call: Call }) {
             {infoDivulged.map((item, i) => (
               <span
                 key={i}
-                className="inline-flex items-center px-4 py-2 rounded-full text-xs font-medium bg-failed-bg text-failed-text"
+                className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-failed-bg text-failed-text"
               >
                 {String(item)}
               </span>
@@ -113,11 +179,17 @@ function ReviewState({ call }: { call: Call }) {
   );
 }
 
-export function CallPanel({ selectedCall, selectedMember }: CallPanelProps) {
+export function CallPanel({ selectedCall, selectedMember, onCallStarted }: CallPanelProps) {
   let content: React.ReactNode;
 
   if (!selectedCall) {
-    content = <ReadyState />;
+    content = (
+      <ReadyState
+        memberId={selectedMember?.id ?? ""}
+        memberName={selectedMember?.full_name.split(" ")[0] ?? "them"}
+        onCallStarted={onCallStarted}
+      />
+    );
   } else if (selectedCall.status === "in_progress") {
     content = <LiveState call={selectedCall} />;
   } else {
@@ -125,10 +197,13 @@ export function CallPanel({ selectedCall, selectedMember }: CallPanelProps) {
   }
 
   return (
-    <div className="bg-card rounded-[28px] shadow-soft p-8 flex flex-col min-h-[400px]">
-      <h3 className="font-serif text-lg text-text-primary mb-6">
+    <div className="bg-card rounded-[28px] shadow-soft p-8 flex flex-col overflow-hidden">
+      <h3
+        className="text-lg text-text-primary mb-4"
+        style={{ fontFamily: "var(--font-serif)" }}
+      >
         {selectedCall?.status === "in_progress"
-          ? "Live Call"
+          ? "Live Phishing Demonstration"
           : selectedCall
             ? "Call Review"
             : "Practice Call"}
